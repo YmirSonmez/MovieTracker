@@ -9,6 +9,7 @@ import { useLibraryStore } from '@/store/libraryStore'
 import { Z_INDEX } from '@/utils/constants'
 import { ROUTES } from '@/utils/routes'
 import { cn } from '@/utils/cn'
+import { matchesSearch } from '@/utils/text'
 import type { MediaSummary } from '@/types/media'
 
 interface Action {
@@ -66,8 +67,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       out.push({ kind: 'search', query: trimmed })
       const media = search.data ? [...search.data.movies, ...search.data.shows].sort((a, b) => (b.voteAverage ?? 0) - (a.voteAverage ?? 0)) : []
       for (const m of media.slice(0, 6)) out.push({ kind: 'media', media: m })
-      const q = trimmed.toLocaleLowerCase('tr')
-      for (const action of ACTIONS) if (action.label.toLocaleLowerCase('tr').includes(q)) out.push({ kind: 'action', action })
+      for (const action of ACTIONS) if (matchesSearch(action.label, trimmed)) out.push({ kind: 'action', action })
     } else {
       for (const action of ACTIONS) out.push({ kind: 'action', action })
     }

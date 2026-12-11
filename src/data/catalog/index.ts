@@ -1,3 +1,4 @@
+import { matchesSearch } from '@/utils/text'
 import { MOVIES } from './movies'
 import { SHOWS } from './shows'
 import { toSummary } from './builders'
@@ -69,9 +70,9 @@ export function discoverDemoCatalog(items: MediaSummary[], params: DiscoverParam
 }
 
 export function searchDemoCatalog(query: string): { movies: MediaSummary[]; shows: MediaSummary[] } {
-  const q = query.trim().toLowerCase()
+  const q = query.trim()
   if (!q) return { movies: [], shows: [] }
-  const matches = (s: MediaSummary) => s.title.toLowerCase().includes(q) || (s.originalTitle ?? '').toLowerCase().includes(q)
+  const matches = (s: MediaSummary) => matchesSearch(s.title, q) || matchesSearch(s.originalTitle, q)
   return {
     movies: movieSummaries.filter(matches),
     shows: showSummaries.filter(matches),

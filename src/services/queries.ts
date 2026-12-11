@@ -4,6 +4,7 @@ import { tvService } from './tvService'
 import { searchService } from './searchService'
 import { peopleService } from './peopleService'
 import type { QueryDef } from './queryCache'
+import { foldForSearch } from '@/utils/text'
 import type { MultiSearchResults } from './types'
 import type { DiscoverParams, MediaSummary, MovieDetail, PersonDetail, TVShowDetail } from '@/types/media'
 
@@ -64,5 +65,5 @@ export const queries = {
       },
       15 * MINUTE,
     ),
-  search: (query: string): QueryDef<MultiSearchResults> => def(`search:${query.toLocaleLowerCase('tr')}`, () => searchService.searchAll(query), 10 * MINUTE, false),
+  search: (query: string): QueryDef<MultiSearchResults> => def(`search:${foldForSearch(query)}`, () => searchService.searchAll(query), 10 * MINUTE, false),
 }

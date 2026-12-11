@@ -25,11 +25,12 @@ export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   push(toast) {
     const id = generateId()
-    set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }))
+    // At most three on screen: a burst of quick actions shouldn't bury the page.
+    set((state) => ({ toasts: [...state.toasts, { ...toast, id }].slice(-3) }))
     return id
   },
   show(toast) {
-    set((state) => ({ toasts: [...state.toasts, toast] }))
+    set((state) => ({ toasts: [...state.toasts, toast].slice(-3) }))
   },
   dismiss(id) {
     set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
