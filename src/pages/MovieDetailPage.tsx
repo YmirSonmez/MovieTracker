@@ -19,6 +19,7 @@ import { AddToListDialog } from '@/components/media/AddToListDialog'
 import { ShareButton } from '@/components/media/ShareButton'
 import { TrailerButton } from '@/components/media/TrailerButton'
 import { WhereToWatch } from '@/components/media/WhereToWatch'
+import { WatchHistoryCard } from '@/components/media/WatchHistoryCard'
 
 export function MovieDetailPage() {
   const { mediaId = '' } = useParams()
@@ -128,6 +129,8 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
       <WhereToWatch providers={detail.watchProviders} />
 
       <RatingReviewCard mediaId={mediaId} mediaType="movie" />
+
+      <WatchHistoryCard summary={toSummary(detail)} />
 
       <CastRail cast={detail.cast} crew={detail.director ? [detail.director, ...detail.crew] : detail.crew} />
 

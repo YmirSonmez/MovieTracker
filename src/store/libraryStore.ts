@@ -17,6 +17,10 @@ interface LibraryState {
   getEntry: (mediaId: string) => LibraryEntry | undefined
   markWatched: (mediaId: string, mediaType: MediaType, watchedAt?: string, runtimeMinutes?: number) => Promise<void>
   markUnwatched: (mediaId: string) => Promise<void>
+  /** Moves one viewing to another date. */
+  setWatchDate: (recordId: string, watchedAt: string) => Promise<void>
+  /** Deletes one viewing; the last one also clears the watched status. */
+  deleteWatchRecord: (recordId: string) => Promise<void>
   rewatch: (mediaId: string, mediaType: MediaType, watchedAt?: string, runtimeMinutes?: number) => Promise<void>
   setWatching: (mediaId: string, mediaType: MediaType) => Promise<void>
   setDropped: (mediaId: string, mediaType: MediaType) => Promise<void>
@@ -128,6 +132,31 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
         ]),
         reload,
       )
+    },
+
+    async setWatchDate(recordId, watchedAt) {
+      const record = get().watchRecords.find((r) => r.id === recordId)
+      if (!record) return
+      const updated = { ...record, watchedAt }
+      set((state) => ({ watchRecords: state.watchRecords.map((r) => (r.id === recordId ? updated : r)) }))
+      await persist(storage.putWatchRecord(updated), reload)
+    },
+
+    async deleteWatchRecord(recordId) {
+      const record = get().watchRecords.find((r) => r.id === recordId)
+      if (!record) return
+      const remaining = get().watchRecords.filter((r) => r.mediaId === record.mediaId && r.id !== recordId)
+      if (remaining.length === 0) {
+        await get().markUnwatched(record.mediaId)
+        return
+      }
+      // If the first viewing goes, the earliest remaining one is no longer a rewatch.
+      const earliest = [...remaining].sort((a, b) => a.watchedAt.localeCompare(b.watchedAt))[0]
+      const fixed = earliest.isRewatch ? { ...earliest, isRewatch: false } : null
+      set((state) => ({
+        watchRecords: state.watchRecords.filter((r) => r.id !== recordId).map((r) => (fixed && r.id === fixed.id ? fixed : r)),
+      }))
+      await persist(Promise.all([storage.deleteWatchRecord(recordId), fixed && storage.putWatchRecord(fixed)]), reload)
     },
 
     async rewatch(mediaId, mediaType, watchedAt, runtimeMinutes) {
