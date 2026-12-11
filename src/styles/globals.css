@@ -178,3 +178,43 @@ a,
   background-color: var(--color-border);
   border-radius: var(--radius-full);
 }
+
+/* Spotlight: each new pick's text rises in softly. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.spotlight-in > * {
+  animation: rise-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.spotlight-in > *:nth-child(2) { animation-delay: 60ms; }
+.spotlight-in > *:nth-child(3) { animation-delay: 110ms; }
+.spotlight-in > *:nth-child(4) { animation-delay: 160ms; }
+.spotlight-in > *:nth-child(5) { animation-delay: 210ms; }
+
+/* A faint warm glow behind the top of every page - depth without noise.
+   Fixed and non-interactive, so it never costs a repaint on scroll. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 520px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(60% 80% at 15% -10%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
+    radial-gradient(50% 70% at 90% -20%, color-mix(in srgb, var(--chart-series-2) 7%, transparent), transparent 70%);
+}
+
+/* Rails fade out at the edges instead of cutting cards off hard. */
+.rail-fade {
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+}
+
+/* Chip rows that scroll sideways on phones without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

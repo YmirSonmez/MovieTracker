@@ -13,8 +13,19 @@ export function ContinueWatchingCard({ summary, nextEpisode, percent }: Continue
   const continueSearch = `?continue=s${nextEpisode.seasonNumber}e${nextEpisode.episodeNumber}`
 
   return (
-    <Card className="flex gap-4 p-3">
-      <DetailLink mediaId={summary.id} mediaType="tv" search={continueSearch} className="block w-20 shrink-0 overflow-hidden rounded-sm sm:w-24">
+    <Card className="group relative isolate flex gap-4 overflow-hidden p-3 transition-colors hover:border-text-subtle/40">
+      {summary.backdropPath && (
+        <img
+          src={summary.backdropPath}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-20 blur-sm transition-opacity duration-300 group-hover:opacity-30"
+        />
+      )}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-surface via-surface/90 to-surface/60" />
+      <DetailLink mediaId={summary.id} mediaType="tv" search={continueSearch} className="block w-20 shrink-0 overflow-hidden rounded-sm shadow-lg shadow-black/30 sm:w-24">
         <div className="aspect-2/3 w-full bg-surface-2">
           {summary.posterPath && <img src={summary.posterPath} alt="" className="h-full w-full object-cover" />}
         </div>
@@ -39,7 +50,7 @@ export function ContinueWatchingCard({ summary, nextEpisode, percent }: Continue
         mediaType="tv"
         search={continueSearch}
         aria-label={`${summary.title} - devam et`}
-        className="flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-full bg-accent text-accent-foreground transition-transform active:scale-95"
+        className="flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-accent/25 transition-transform group-hover:scale-105 active:scale-95"
       >
         <Play className="h-4 w-4" fill="currentColor" />
       </DetailLink>

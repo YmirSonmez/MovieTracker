@@ -7,7 +7,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Alt gezinme"
-      className="fixed inset-x-0 bottom-0 flex items-center justify-around border-t border-border bg-surface/95 py-2 backdrop-blur-sm lg:hidden"
+      className="fixed inset-x-0 bottom-0 flex items-center justify-around border-t border-border/60 bg-surface/80 py-1.5 backdrop-blur-xl backdrop-saturate-150 lg:hidden"
       style={{ zIndex: Z_INDEX.mobileBottomNav, paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
       {MOBILE_NAV.map((item) => (
@@ -17,13 +17,19 @@ export function BottomNav() {
           end={item.path === '/'}
           className={({ isActive }) =>
             cn(
-              'flex min-w-[3.5rem] flex-col items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium',
+              'group flex min-w-[3.5rem] flex-col items-center gap-0.5 px-2 py-0.5 text-[11px] font-medium transition-colors',
               isActive ? 'text-accent' : 'text-text-subtle',
             )
           }
         >
-          <item.icon className="h-5 w-5" strokeWidth={1.75} />
-          {item.label}
+          {({ isActive }) => (
+            <>
+              <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', isActive && 'bg-accent/15')}>
+                <item.icon className="h-5 w-5" strokeWidth={isActive ? 2.1 : 1.75} />
+              </span>
+              {item.label}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

@@ -89,10 +89,10 @@ export function AppLayout() {
   if (fetchingAccount) return <BootSplash message="Verilerin Google Drive’dan getiriliyor…" />
 
   return (
-    <div className="min-h-dvh bg-bg text-text">
+    <div className="min-h-dvh text-text">
       <TopBar onOpenSearch={() => setPaletteOpen(true)} />
       <div className="mx-auto flex max-w-[1400px] gap-6 px-4 pb-24 pt-4 sm:px-6 lg:pb-10">
-        <div className="hidden shrink-0 lg:block">
+        <div className="sticky top-20 hidden h-[calc(100dvh-6rem)] shrink-0 self-start lg:block">
           <Sidebar />
         </div>
         <main className="min-w-0 flex-1 pb-6">

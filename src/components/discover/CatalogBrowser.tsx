@@ -9,6 +9,7 @@ import { LoadMoreTrigger } from '@/components/media/LoadMoreTrigger'
 import { useSeenFilter } from '@/hooks/useSeenFilter'
 import { DiscoverFilters } from './DiscoverFilters'
 import { HideSeenToggle } from './HideSeenToggle'
+import { Spotlight } from '@/components/media/Spotlight'
 import { DEFAULT_FILTERS, toDiscoverParams, type FilterState } from './filterTypes'
 import { ROUTES } from '@/utils/routes'
 import type { MediaType, MediaSummary } from '@/types/media'
@@ -67,7 +68,7 @@ function QueryRail({ title, seeAllPath, pageQuery }: { title: string; seeAllPath
   if (first.isLoading) {
     return (
       <section className="flex flex-col gap-3" aria-busy="true">
-        <h2 className="text-lg font-semibold text-text">{title}</h2>
+        <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">{title}</h2>
         <RailSkeleton />
       </section>
     )
@@ -75,7 +76,7 @@ function QueryRail({ title, seeAllPath, pageQuery }: { title: string; seeAllPath
   if (first.error) {
     return (
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-text">{title}</h2>
+        <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">{title}</h2>
         <p className="flex items-center gap-3 text-sm text-text-muted">
           Yüklenemedi.
           <Button variant="outline" size="sm" onClick={first.refetch}>
@@ -93,6 +94,26 @@ function QueryRail({ title, seeAllPath, pageQuery }: { title: string; seeAllPath
       emptyState={<p className="text-sm text-text-subtle">Bu listedekilerin hepsini izlemişsin.</p>}
     />
   )
+}
+
+/** The top unseen trending titles, as a banner above the rails. */
+function CatalogSpotlight({ lockedType }: { lockedType?: MediaType }) {
+  const filterSeen = useSeenFilter()
+  const movies = useQuery(lockedType === 'tv' ? null : queries.movieList('trending'))
+  const shows = useQuery(lockedType === 'movie' ? null : queries.tvList('trending'))
+  const items = useMemo(() => {
+    const m = filterSeen(movies.data ?? [])
+    const t = filterSeen(shows.data ?? [])
+    // Interleave so "Film + Dizi" really shows both.
+    const out: MediaSummary[] = []
+    for (let i = 0; i < Math.max(m.length, t.length); i++) {
+      if (m[i]) out.push(m[i])
+      if (t[i]) out.push(t[i])
+    }
+    return out
+  }, [movies.data, shows.data, filterSeen])
+  const label = lockedType === 'movie' ? 'Bu hafta trend film' : lockedType === 'tv' ? 'Bu hafta trend dizi' : 'Bu hafta trend'
+  return <Spotlight items={items} eyebrow={label} />
 }
 
 export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
@@ -113,12 +134,12 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
 
   return (
     <div className="flex flex-col gap-8 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-text">{title}</h1>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <DiscoverFilters value={filters} onChange={(next) => setSearchParams(writeFilters(next, lockedType), { replace: true })} />
-          <HideSeenToggle hiddenCount={isFiltering ? filtered.hiddenCount : undefined} />
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">{title}</h1>
+          <HideSeenToggle hiddenCount={isFiltering ? filtered.hiddenCount : undefined} className="shrink-0" />
         </div>
+        <DiscoverFilters value={filters} onChange={(next) => setSearchParams(writeFilters(next, lockedType), { replace: true })} />
       </div>
 
       {isFiltering ? (
@@ -134,6 +155,7 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
         )
       ) : (
         <>
+          <CatalogSpotlight lockedType={lockedType} />
           {lockedType !== 'tv' && (
             <>
               <QueryRail title="Bu Hafta Trend Filmler" seeAllPath={ROUTES.catalogList('movie', 'trending')} pageQuery={(p) => queries.movieList('trending', p)} />

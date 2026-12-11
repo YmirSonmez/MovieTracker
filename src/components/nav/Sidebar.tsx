@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn'
 
 export function Sidebar() {
   return (
-    <nav aria-label="Ana gezinme" className="flex w-60 shrink-0 flex-col gap-1 py-2">
+    <nav aria-label="Ana gezinme" className="flex w-56 shrink-0 flex-col gap-0.5 py-2">
       {PRIMARY_NAV.map((item) => (
         <NavLink
           key={item.path}
@@ -12,14 +12,18 @@ export function Sidebar() {
           end={item.path === '/'}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors',
-              isActive ? 'bg-accent text-accent-foreground' : 'text-text-muted hover:bg-surface-2 hover:text-text',
+              'group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors',
+              isActive
+                ? 'bg-accent/12 text-accent before:absolute before:left-0 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-accent'
+                : 'text-text-muted hover:bg-surface-2/80 hover:text-text',
             )
           }
         >
-          <item.icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+          <item.icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-105" strokeWidth={1.75} />
           <span className="flex-1">{item.label}</span>
-          {item.comingSoon && <span className="text-[10px] font-medium text-text-subtle">yakında</span>}
+          {item.comingSoon && (
+            <span className="rounded-full border border-border px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-text-subtle">yakında</span>
+          )}
         </NavLink>
       ))}
     </nav>

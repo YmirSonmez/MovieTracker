@@ -26,7 +26,7 @@ export function DetailHero({
 }: DetailHeroProps) {
   return (
     <div className="flex flex-col">
-      <div className="relative h-56 w-full overflow-hidden rounded-md bg-surface-2 sm:h-72 lg:h-80">
+      <div className="relative h-60 w-full overflow-hidden rounded-lg bg-surface-2 sm:h-80 lg:h-[24rem]">
         {backdropPath && (
           <img src={backdropPath} alt="" fetchPriority="high" className="h-full w-full object-cover" />
         )}
@@ -35,6 +35,7 @@ export function DetailHero({
             row underneath), so nothing in the backdrop (a caption baked into
             a photo, a busy scene) ever shows through behind the poster. */}
         <div className="absolute inset-0 bg-gradient-to-t from-bg from-35% via-bg/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-bg/50 via-transparent to-transparent" />
       </div>
 
       {/* Backdrop above is `relative`, which makes it a positioned box that
@@ -42,7 +43,7 @@ export function DetailHero({
           overlaps the backdrop (negative margin) and must also be
           positioned, or its content silently renders underneath it. */}
       <div className="relative -mt-16 flex flex-col gap-4 px-1 sm:-mt-20 sm:flex-row sm:gap-6 sm:px-2">
-        <div className="w-32 shrink-0 overflow-hidden rounded-md border-4 border-bg bg-surface-2 shadow-xl sm:w-44">
+        <div className="w-32 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl shadow-black/50 ring-1 ring-white/10 sm:w-48">
           <div className="aspect-2/3 w-full">
             {posterPath && <img src={posterPath} alt="" className="h-full w-full object-cover" />}
           </div>
@@ -59,13 +60,13 @@ export function DetailHero({
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-text sm:text-3xl">{title}</h1>
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-text text-balance sm:text-4xl">{title}</h1>
             {originalTitle && originalTitle !== title && <p className="text-sm text-text-subtle">{originalTitle}</p>}
             <p className="mt-1 text-sm text-text-muted">{metaLine}</p>
             {genres.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {genres.map((g) => (
-                  <span key={g} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-text-muted">
+                  <span key={g} className="rounded-full border border-border bg-surface/60 px-2.5 py-0.5 text-xs font-medium text-text-muted">
                     {g}
                   </span>
                 ))}

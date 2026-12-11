@@ -15,10 +15,10 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
   const isDefault = JSON.stringify(value) === JSON.stringify(DEFAULT_FILTERS)
 
   return (
-    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
       <Select
         size="sm"
-        className="w-full sm:w-auto"
+        className="shrink-0 whitespace-nowrap"
         ariaLabel="Film ya da dizi"
         value={value.type}
         onValueChange={(type) => onChange({ ...value, type: type as FilterState['type'], genreId: 'all' })}
@@ -30,7 +30,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
       />
       <Select
         size="sm"
-        className="w-full sm:w-auto"
+        className="shrink-0 whitespace-nowrap"
         ariaLabel="Tür"
         value={value.genreId}
         onValueChange={(genreId) => onChange({ ...value, genreId })}
@@ -38,7 +38,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
       />
       <Select
         size="sm"
-        className="w-full sm:w-auto"
+        className="shrink-0 whitespace-nowrap"
         ariaLabel="Yıl"
         value={value.year}
         onValueChange={(year) => onChange({ ...value, year })}
@@ -46,7 +46,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
       />
       <Select
         size="sm"
-        className="w-full sm:w-auto"
+        className="shrink-0 whitespace-nowrap"
         ariaLabel="En düşük puan"
         value={value.minRating}
         onValueChange={(minRating) => onChange({ ...value, minRating })}
@@ -59,7 +59,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
       />
       <Select
         size="sm"
-        className="col-span-2 sm:w-auto"
+        className="shrink-0 whitespace-nowrap"
         ariaLabel="Sıralama"
         value={value.sort}
         onValueChange={(sort) => onChange({ ...value, sort: sort as FilterState['sort'] })}
@@ -70,7 +70,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
         ]}
       />
       {!isDefault && (
-        <Button variant="ghost" size="sm" className="col-span-2 sm:w-auto" onClick={() => onChange(DEFAULT_FILTERS)}>
+        <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap text-accent" onClick={() => onChange(DEFAULT_FILTERS)}>
           <X className="h-3.5 w-3.5" /> Filtreleri temizle
         </Button>
       )}

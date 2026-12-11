@@ -18,6 +18,7 @@ import { Badge, Button, ErrorState, RailSkeleton } from '@/components/ui'
 import { MediaRail } from '@/components/media/MediaRail'
 import { ContinueWatchingCard } from '@/components/media/ContinueWatchingCard'
 import { StatCard } from '@/components/stats/StatCard'
+import { Spotlight } from '@/components/media/Spotlight'
 import type { Episode, MediaSummary, TVShowDetail } from '@/types/media'
 
 interface ContinueItem {
@@ -175,31 +176,44 @@ export function HomePage() {
 
   if (!hasAnyLibraryActivity && continueWatching?.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-6 px-4 py-20 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-accent">
-          <Film className="h-8 w-8" />
+      <div className="flex flex-col gap-10 py-4 sm:py-6">
+        <div className="flex flex-col items-center gap-6 px-4 pb-4 pt-12 text-center">
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-accent/12 text-accent ring-1 ring-accent/25">
+            <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-accent/30 blur-2xl" />
+            <Film className="h-8 w-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-3xl font-extrabold tracking-tight text-text text-balance">Film yolculuğun burada başlıyor</h1>
+            <p className="mx-auto max-w-md text-text-muted">
+              Henüz izlediğin ya da takip ettiğin bir şey yok. Keşfet&apos;ten bir şeyler bul, işaretlemeye başla; kişisel panelin
+              burada oluşacak.
+            </p>
+          </div>
+          <Button asChild>
+            <Link to={ROUTES.discover}>
+              <Compass className="h-4 w-4" /> Keşfet
+            </Link>
+          </Button>
         </div>
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold text-text">Film yolculuğun burada başlıyor</h1>
-          <p className="mx-auto max-w-md text-text-muted">
-            Henüz izlediğin ya da takip ettiğin bir şey yok. Keşfet&apos;ten bir şeyler bul, işaretlemeye başla; kişisel panelin
-            burada oluşacak.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to={ROUTES.discover}>
-            <Compass className="h-4 w-4" /> Keşfet
-          </Link>
-        </Button>
+        {trending && <Spotlight items={trending} eyebrow="Bu hafta popüler" />}
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col gap-10 py-6">
+    <div className="flex flex-col gap-10 py-4 sm:py-6">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm font-medium text-text-subtle">{greeting()}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
+          {profile.avatarEmoji} {profile.displayName}
+        </h1>
+      </header>
+
+      {recommended.length > 0 && <Spotlight items={recommended} eyebrow="Senin için seçtik" />}
+
       {continueWatching && continueWatching.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-text">Devam Et</h2>
+          <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">Devam Et</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {continueWatching.map((item) => (
               <ContinueWatchingCard key={item.summary.id} summary={item.summary} nextEpisode={item.nextEpisode} percent={item.percent} />
@@ -233,7 +247,7 @@ export function HomePage() {
 
       {favoriteGenreIds.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-text">Favori Türlerin</h2>
+          <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">Favori Türlerin</h2>
           <div className="flex flex-wrap gap-2">
             {favoriteGenreIds.slice(0, 6).map((id) => (
               <Badge key={id} variant="accent">
@@ -246,7 +260,7 @@ export function HomePage() {
 
       <MediaRail
         title="Senin İçin Önerilenler"
-        items={recommended}
+        items={recommended.length > 10 ? recommended.slice(5) : recommended}
         emptyState={<EmptyRail text="Öneri üretmek için birkaç şey izlemen yeterli." />}
       />
 
@@ -268,9 +282,17 @@ export function HomePage() {
   )
 }
 
+function greeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 6) return 'İyi geceler'
+  if (hour < 12) return 'Günaydın'
+  if (hour < 18) return 'İyi günler'
+  return 'İyi akşamlar'
+}
+
 function EmptyRail({ text, linkPath, linkLabel }: { text: string; linkPath?: string; linkLabel?: string }) {
   return (
-    <div className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-text-subtle">
+    <div className="rounded-md border border-dashed border-border bg-surface/40 px-4 py-8 text-center text-sm text-text-subtle">
       {text}
       {linkPath && linkLabel && (
         <Link to={linkPath} className="ml-1 font-medium text-accent hover:underline">

@@ -39,7 +39,11 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
 
   return (
     <div className={cn('group flex w-full flex-col gap-2', className)}>
-      <DetailLink mediaId={summary.id} mediaType={summary.mediaType} className="relative block overflow-hidden rounded-md bg-surface-2">
+      <DetailLink
+        mediaId={summary.id}
+        mediaType={summary.mediaType}
+        className="relative block overflow-hidden rounded-md bg-surface-2 ring-1 ring-white/5 transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/40 group-hover:ring-white/15"
+      >
         <div className="aspect-2/3 w-full">
           {summary.posterPath ? (
             <img
@@ -47,7 +51,7 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
               alt=""
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-text-subtle">{summary.title}</div>
@@ -117,7 +121,7 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
       </DetailLink>
 
       <DetailLink mediaId={summary.id} mediaType={summary.mediaType} className="flex flex-col gap-0.5">
-        <h3 className="truncate text-sm font-semibold text-text">{summary.title}</h3>
+        <h3 className="truncate text-sm font-semibold text-text transition-colors group-hover:text-accent">{summary.title}</h3>
         {subtitle ?? (
           <div className="flex items-center gap-1.5 text-xs text-text-subtle">
             <span>{summary.year ?? '—'}</span>

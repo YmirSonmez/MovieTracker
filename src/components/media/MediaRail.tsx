@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { MediaSummary } from '@/types/media'
 import { PosterCardSkeleton } from '@/components/ui'
@@ -13,6 +13,9 @@ interface MediaRailProps {
   emptyState?: ReactNode
   subtitleFor?: (item: MediaSummary) => ReactNode
 }
+
+const RAIL_ARROW =
+  'hidden h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-text-muted transition-colors hover:border-text-subtle/60 hover:text-text lg:flex'
 
 /** Cards rendered straight away - more than a wide screen shows at once. */
 const FIRST_CARDS = 8
@@ -60,7 +63,7 @@ function useNearViewport<T extends HTMLElement>(): [React.RefObject<T>, boolean]
  * or right away if the user starts swiping the rail. A rail shows two or
  * three cards on a phone, so the other seventeen shouldn't hold up the
  * page, nor land on the main thread while the user is tapping. */
-function RailCards({ items, subtitleFor }: Pick<MediaRailProps, 'items' | 'subtitleFor'>) {
+function RailCards({ items, subtitleFor, scrollerRef }: Pick<MediaRailProps, 'items' | 'subtitleFor'> & { scrollerRef: React.RefObject<HTMLDivElement> }) {
   const [showAll, setShowAll] = useState(items.length <= FIRST_CARDS)
 
   useEffect(() => {
@@ -76,12 +79,13 @@ function RailCards({ items, subtitleFor }: Pick<MediaRailProps, 'items' | 'subti
 
   return (
     <div
-      className="rail-scroll -mx-1 flex gap-4 overflow-x-auto px-1 pb-2"
+      ref={scrollerRef}
+      className="rail-scroll rail-fade -mx-1 flex snap-x scroll-px-1 gap-4 overflow-x-auto scroll-smooth px-1 pb-2 pt-1"
       onScroll={showAll ? undefined : () => setShowAll(true)}
       onFocusCapture={showAll ? undefined : () => setShowAll(true)}
     >
       {(showAll ? items : items.slice(0, FIRST_CARDS)).map((item) => (
-        <div key={item.id} className="w-[140px] shrink-0 sm:w-[160px]">
+        <div key={item.id} className="w-[140px] shrink-0 snap-start sm:w-[160px]">
           <MediaCard summary={item} subtitle={subtitleFor?.(item)} />
         </div>
       ))}
@@ -91,16 +95,36 @@ function RailCards({ items, subtitleFor }: Pick<MediaRailProps, 'items' | 'subti
 
 export const MediaRail = memo(function MediaRail({ title, seeAllPath, items, emptyState, subtitleFor }: MediaRailProps) {
   const [ref, near] = useNearViewport<HTMLElement>()
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const scrollBy = (direction: 1 | -1) => {
+    const el = scrollerRef.current
+    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.85, behavior: 'smooth' })
+  }
 
   const header = (
-    <div className="flex items-center justify-between">
-      <h2 className="text-lg font-semibold text-text">{title}</h2>
-      {seeAllPath && items.length > 0 && (
-        <Link to={seeAllPath} className="flex items-center gap-0.5 text-sm font-medium text-text-muted hover:text-accent">
-          Tümünü gör
-          <ChevronRight className="h-4 w-4" />
-        </Link>
-      )}
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="flex min-w-0 items-baseline gap-2 text-lg font-bold tracking-tight text-text sm:text-xl">
+        <span className="truncate">{title}</span>
+        {items.length > 0 && <span className="hidden font-mono text-xs font-medium text-text-subtle sm:inline">{items.length}</span>}
+      </h2>
+      <div className="flex shrink-0 items-center gap-1">
+        {seeAllPath && items.length > 0 && (
+          <Link to={seeAllPath} className="mr-1 flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-1 text-sm font-medium text-text-muted transition-colors hover:bg-surface-2 hover:text-accent">
+            Tümünü gör
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        )}
+        {near && items.length > 5 && (
+          <>
+            <button type="button" aria-label="Sola kaydır" onClick={() => scrollBy(-1)} className={RAIL_ARROW}>
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Sağa kaydır" onClick={() => scrollBy(1)} className={RAIL_ARROW}>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </>
+        )}
+      </div>
     </div>
   )
 
@@ -134,7 +158,7 @@ export const MediaRail = memo(function MediaRail({ title, seeAllPath, items, emp
   return (
     <section ref={ref} className="flex flex-col gap-3">
       {header}
-      <RailCards items={items} subtitleFor={subtitleFor} />
+      <RailCards items={items} subtitleFor={subtitleFor} scrollerRef={scrollerRef} />
     </section>
   )
 })
