@@ -55,6 +55,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
           { value: '9', label: '9+ puan' },
           { value: '8', label: '8+ puan' },
           { value: '7', label: '7+ puan' },
+          { value: '6', label: '6+ puan' },
         ]}
       />
       <Select

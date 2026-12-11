@@ -8,6 +8,7 @@ import { usePagedList } from '@/hooks/usePagedList'
 import { LoadMoreTrigger } from '@/components/media/LoadMoreTrigger'
 import { useSeenFilter } from '@/hooks/useSeenFilter'
 import { DiscoverFilters } from './DiscoverFilters'
+import { MoodPicker } from './MoodPicker'
 import { HideSeenToggle } from './HideSeenToggle'
 import { Spotlight } from '@/components/media/Spotlight'
 import { DEFAULT_FILTERS, toDiscoverParams, type FilterState } from './filterTypes'
@@ -156,6 +157,13 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
       ) : (
         <>
           <CatalogSpotlight lockedType={lockedType} />
+          <MoodPicker
+            lockedType={lockedType}
+            onPick={(next) => {
+              setSearchParams(writeFilters(next, lockedType))
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
           {lockedType !== 'tv' && (
             <>
               <QueryRail title="Bu Hafta Trend Filmler" seeAllPath={ROUTES.catalogList('movie', 'trending')} pageQuery={(p) => queries.movieList('trending', p)} />
