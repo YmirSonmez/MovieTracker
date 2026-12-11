@@ -6,6 +6,7 @@ import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { computeQuickStats, formatWatchTime, getGenreDistribution, getRatingDistribution, getMonthlyActivity, getAvailableYears } from '@/utils/stats'
 import { Card, Select } from '@/components/ui'
 import { StatCard } from '@/components/stats/StatCard'
+import { GoalCard } from '@/components/stats/GoalCard'
 import { GenreDistributionChart } from '@/components/stats/GenreDistributionChart'
 import { RatingDistributionChart } from '@/components/stats/RatingDistributionChart'
 import { MonthlyActivityChart } from '@/components/stats/MonthlyActivityChart'
@@ -82,6 +83,8 @@ export function StatisticsPage() {
             <h2 className="mb-3 text-sm font-semibold text-text">İzleme Takvimi · {year}</h2>
             <ActivityHeatmap year={Number(year)} counts={dayCounts} />
           </Card>
+
+          {Number(year) === new Date().getFullYear() && <GoalCard />}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <StatCard label="Film" value={stats.moviesWatched} icon={Clapperboard} />

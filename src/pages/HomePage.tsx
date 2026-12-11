@@ -20,6 +20,7 @@ import { Badge, Button, ErrorState, RailSkeleton } from '@/components/ui'
 import { MediaRail } from '@/components/media/MediaRail'
 import { ContinueWatchingCard } from '@/components/media/ContinueWatchingCard'
 import { StatCard } from '@/components/stats/StatCard'
+import { GoalCard } from '@/components/stats/GoalCard'
 import { Spotlight } from '@/components/media/Spotlight'
 import type { Episode, MediaSummary, TVShowDetail } from '@/types/media'
 
@@ -240,11 +241,14 @@ export function HomePage() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="Film" value={stats.moviesWatched} icon={Clapperboard} />
-        <StatCard label="Bölüm" value={stats.episodesWatched} icon={Film} />
-        <StatCard label="İzleme süresi" value={formatWatchTime(stats.totalWatchMinutes)} icon={BarChart3} />
-        <StatCard label="Ort. puan" value={stats.averageRating ? stats.averageRating.toFixed(1) : '—'} icon={Sparkles} />
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatCard label="Film" value={stats.moviesWatched} icon={Clapperboard} />
+          <StatCard label="Bölüm" value={stats.episodesWatched} icon={Film} />
+          <StatCard label="İzleme süresi" value={formatWatchTime(stats.totalWatchMinutes)} icon={BarChart3} />
+          <StatCard label="Ort. puan" value={stats.averageRating ? stats.averageRating.toFixed(1) : '—'} icon={Sparkles} />
+        </div>
+        <GoalCard />
       </div>
 
       <MediaRail

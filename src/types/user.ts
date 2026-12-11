@@ -15,6 +15,8 @@ export interface UserProfile {
   notes?: ProfileNote[]
   /** Titles marked "not interested": kept out of Discover and recommendations. */
   dismissedIds?: string[]
+  /** Movies-per-year goals, keyed by year ("2026": 50). */
+  yearlyGoals?: Record<string, number>
 }
 
 export type ThemePreference = 'dark' | 'light' | 'system'
