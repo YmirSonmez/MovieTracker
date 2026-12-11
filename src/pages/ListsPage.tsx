@@ -5,10 +5,13 @@ import { useListsStore } from '@/store/listsStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, Textarea } from '@/components/ui'
 import { ROUTES } from '@/utils/routes'
+import { useLibraryStore } from '@/store/libraryStore'
+import { ListCover } from '@/components/lists/ListCover'
 
 export function ListsPage() {
   const lists = useListsStore((s) => s.lists)
   const mediaCache = useMediaCacheStore((s) => s.items)
+  const entries = useLibraryStore((s) => s.entries)
   const [createOpen, setCreateOpen] = useState(false)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -25,7 +28,14 @@ export function ListsPage() {
   return (
     <div className="flex flex-col gap-6 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-text">Listelerim</h1>
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">Listelerim</h1>
+          {lists.length > 0 && (
+            <p className="text-sm text-text-subtle">
+              {lists.length} liste · {lists.reduce((n, l) => n + l.itemIds.length, 0)} içerik
+            </p>
+          )}
+        </div>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> Yeni Liste
         </Button>
@@ -40,36 +50,35 @@ export function ListsPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {lists.map((list) => {
-            const covers = list.itemIds.slice(0, 4).map((id) => mediaCache[id])
+          {[...lists].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((list) => {
+            const items = list.itemIds.map((id) => mediaCache[id])
+            const watched = list.itemIds.filter((id) => entries[id]?.status === 'completed').length
+            const pct = list.itemIds.length ? Math.round((watched / list.itemIds.length) * 100) : 0
             return (
-              <Card key={list.id} interactive className="flex flex-col gap-3 p-4">
-                <Link to={ROUTES.listDetail(list.id)} className="flex flex-col gap-3">
-                  <div className="grid grid-cols-4 gap-1 overflow-hidden rounded-sm">
-                    {covers.length > 0 ? (
-                      covers.map((c, i) => (
-                        <div key={i} className="aspect-2/3 bg-surface-2">
-                          {c?.posterPath && <img src={c.posterPath} alt="" className="h-full w-full object-cover" />}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="col-span-4 flex aspect-[4/1.4] items-center justify-center bg-surface-2 text-text-subtle">
-                        <ListVideo className="h-5 w-5" />
+              <Card key={list.id} interactive className="group relative flex flex-col gap-3 overflow-hidden p-0">
+                <Link to={ROUTES.listDetail(list.id)} className="flex flex-col">
+                  <ListCover items={items} className="rounded-none" />
+                  <div className="flex flex-col gap-1.5 p-4 pt-3">
+                    <p className="truncate font-semibold text-text group-hover:text-accent">{list.name}</p>
+                    {list.description && <p className="line-clamp-2 text-xs text-text-muted">{list.description}</p>}
+                    <div className="mt-1 flex items-center justify-between text-xs text-text-subtle">
+                      <span>{list.itemIds.length} içerik</span>
+                      {list.itemIds.length > 0 && <span>{watched}/{list.itemIds.length} izlendi</span>}
+                    </div>
+                    {list.itemIds.length > 0 && (
+                      <div className="h-1 overflow-hidden rounded-full bg-surface-2">
+                        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
                       </div>
                     )}
-                  </div>
-                  <div>
-                    <p className="font-medium text-text">{list.name}</p>
-                    <p className="text-xs text-text-subtle">{list.itemIds.length} içerik</p>
-                    {list.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{list.description}</p>}
                   </div>
                 </Link>
                 <button
                   type="button"
+                  aria-label={`${list.name} listesini sil`}
                   onClick={() => setDeleteTarget(list.id)}
-                  className="flex w-fit items-center gap-1.5 text-xs text-text-subtle hover:text-danger"
+                  className="absolute right-2 top-2 rounded-full bg-black/50 p-2 text-white/80 opacity-0 backdrop-blur transition-opacity hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
                 >
-                  <Trash2 className="h-3 w-3" /> Listeyi sil
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </Card>
             )
