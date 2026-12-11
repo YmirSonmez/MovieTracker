@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { MediaSummary } from '@/types/media'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
+import { showsWithProgress } from '@/hooks/useSeenFilter'
 import { DetailLink } from './DetailLink'
 import { cn } from '@/utils/cn'
 
@@ -30,6 +31,10 @@ function cardPoster(url: string): string {
  * its own library entry - a parent re-render shouldn't redo them all. */
 export const MediaCard = memo(function MediaCard({ summary, subtitle, className, showQuickActions = true }: MediaCardProps) {
   const entry = useLibraryStore((s) => s.entries[summary.id])
+  // A show counts as in progress once any episode is watched, even before
+  // its status catches up (that only happens on its detail page).
+  const hasEpisodeProgress = useLibraryStore((s) => summary.mediaType === 'tv' && showsWithProgress(s.episodeProgress).has(summary.id))
+  const inProgress = entry?.status === 'watching' || (hasEpisodeProgress && entry?.status !== 'completed' && entry?.status !== 'dropped')
   const { toggleFavorite, addToWatchlist, markWatched } = useLibraryActions()
 
   return (
@@ -54,9 +59,12 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
             <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
           </span>
         )}
-        {entry?.status === 'watching' && (
-          <span className="absolute left-2 top-2 flex h-6 items-center gap-1 rounded-full bg-info px-2 text-[10px] font-semibold text-white shadow">
-            <Play className="h-3 w-3" fill="currentColor" /> İzleniyor
+        {inProgress && (
+          <span
+            className="absolute left-2 top-2 flex h-6 items-center gap-1 rounded-full bg-info pl-1.5 pr-2 text-[10px] font-semibold text-white shadow"
+            title="Devam ediyor"
+          >
+            <Play className="h-3 w-3" fill="currentColor" /> Devam ediyor
           </span>
         )}
 

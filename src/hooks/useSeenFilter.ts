@@ -3,6 +3,20 @@ import { useLibraryStore } from '@/store/libraryStore'
 import { useProfileStore } from '@/store/profileStore'
 import { DEFAULT_SETTINGS } from '@/types/user'
 import type { MediaSummary } from '@/types/media'
+import type { EpisodeProgress } from '@/types/watch'
+
+const progressCache = new WeakMap<EpisodeProgress[], Set<string>>()
+
+/** Ids of shows with at least one watched episode - computed once per
+ * progress array, so every card can ask cheaply. */
+export function showsWithProgress(progress: EpisodeProgress[]): Set<string> {
+  let set = progressCache.get(progress)
+  if (!set) {
+    set = new Set(progress.filter((p) => p.watched).map((p) => p.showId))
+    progressCache.set(progress, set)
+  }
+  return set
+}
 
 /**
  * The ids of titles the user has already seen: finished, in progress or
