@@ -15,7 +15,7 @@ export function DiscoverFilters({ value, onChange }: DiscoverFiltersProps) {
   const isDefault = JSON.stringify(value) === JSON.stringify(DEFAULT_FILTERS)
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
       <Select
         size="sm"
         className="w-full sm:w-auto"

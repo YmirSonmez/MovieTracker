@@ -105,6 +105,7 @@ export const MediaRail = memo(function MediaRail({ title, seeAllPath, items, emp
   )
 
   if (items.length === 0) {
+    if (!emptyState) return null
     return (
       <section ref={ref} className="flex flex-col gap-3">
         {header}

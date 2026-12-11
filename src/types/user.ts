@@ -22,6 +22,12 @@ export interface UserSettings {
   compactLayout: boolean
   autoMarkNextEpisode: boolean
   confirmBeforeMarkingWatched: boolean
+  /** Keep titles already watched (or being watched / dropped) out of
+   * Discover, catalog lists, recommendations and "similar" rails. Optional:
+   * settings saved before it existed read it from DEFAULT_SETTINGS. */
+  hideWatchedInDiscover?: boolean
+  /** Also keep watchlist titles out of those places. */
+  hideWatchlistInDiscover?: boolean
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -29,6 +35,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   compactLayout: false,
   autoMarkNextEpisode: false,
   confirmBeforeMarkingWatched: false,
+  hideWatchedInDiscover: true,
+  hideWatchlistInDiscover: false,
 }
 
 /**

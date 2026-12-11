@@ -64,8 +64,34 @@ export function SettingsPage() {
         />
         <SettingsRow
           title="Kompakt düzen"
-          description="Kartlar arasında daha az boşluk kullan"
+          description="Izgaralarda daha küçük kartlarla bir bakışta daha fazla içerik göster"
           control={<Switch checked={settings.compactLayout} onCheckedChange={(v) => updateSettings({ compactLayout: v })} />}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Keşif ve Öneriler">
+        <SettingsRow
+          title="İzlediklerimi gizle"
+          description="İzlediğin, izlemekte olduğun ya da bıraktığın yapımlar Keşfet, listeler, öneriler ve benzer yapımlarda gösterilmez"
+          control={
+            <Switch
+              checked={settings.hideWatchedInDiscover ?? true}
+              onCheckedChange={(v) => updateSettings({ hideWatchedInDiscover: v })}
+              label="İzlediklerimi gizle"
+            />
+          }
+        />
+        <SettingsRow
+          title="İzleme listemdekileri de gizle"
+          description="Zaten listene eklediklerin de keşif ekranlarında yer kaplamasın"
+          control={
+            <Switch
+              checked={settings.hideWatchlistInDiscover ?? false}
+              onCheckedChange={(v) => updateSettings({ hideWatchlistInDiscover: v })}
+              label="İzleme listemdekileri de gizle"
+              disabled={!(settings.hideWatchedInDiscover ?? true)}
+            />
+          }
         />
       </SettingsSection>
 

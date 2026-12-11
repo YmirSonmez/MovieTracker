@@ -9,6 +9,7 @@ import { fetchQuery, queries, useQuery } from '@/services'
 import { getNextEpisode, getSeasonCompletion } from '@/utils/progress'
 import { toSummary } from '@/utils/media'
 import { inferFavoriteGenres, recommendMedia } from '@/utils/recommend'
+import { useSeenFilter, useSeenIds } from '@/hooks/useSeenFilter'
 import { computeQuickStats, formatWatchTime } from '@/utils/stats'
 import { getLastActivityMap } from '@/utils/activity'
 import { genreName } from '@/data/genres'
@@ -83,11 +84,16 @@ export function HomePage() {
   const mediaCache = useMediaCacheStore((s) => s.items)
   const profile = useProfileStore((s) => s.profile)
 
+  const filterSeen = useSeenFilter()
+  const seenIds = useSeenIds()
   const trendingMovies = useQuery(queries.movieList('trending'))
   const trendingShows = useQuery(queries.tvList('trending'))
   const trending = useMemo(
-    () => (trendingMovies.data && trendingShows.data ? [...trendingMovies.data.slice(0, 8), ...trendingShows.data.slice(0, 4)] : null),
-    [trendingMovies.data, trendingShows.data],
+    () =>
+      trendingMovies.data && trendingShows.data
+        ? [...filterSeen(trendingMovies.data).slice(0, 10), ...filterSeen(trendingShows.data).slice(0, 6)]
+        : null,
+    [trendingMovies.data, trendingShows.data, filterSeen],
   )
   const trendingError = Boolean(trendingMovies.error || trendingShows.error)
   const continueWatching = useContinueWatching()
@@ -134,13 +140,31 @@ export function HomePage() {
     return profile.favoriteGenreIds.length > 0 ? profile.favoriteGenreIds : inferred
   }, [watchRecords, mediaCache, ratings, profile.favoriteGenreIds])
 
+  // A wider pool than "what's trending": well-rated titles in the user's
+  // two favorite genres, plus the top-rated lists - all cached queries.
+  const genreA = useQuery(favoriteGenreIds[0] ? queries.discover('all', { genreId: favoriteGenreIds[0], minRating: 7, sort: 'popularity' }) : null)
+  const genreB = useQuery(favoriteGenreIds[1] ? queries.discover('all', { genreId: favoriteGenreIds[1], minRating: 7, sort: 'popularity' }) : null)
+  const topMovies = useQuery(queries.movieList('topRated'))
+  const topShows = useQuery(queries.tvList('topRated'))
+
   const recommended = useMemo(() => {
-    if (!trending) return []
-    const excludeIds = new Set(Object.keys(entries))
+    if (!trendingMovies.data && !trendingShows.data) return []
+    // Never recommend anything already in the library (watched, watching,
+    // on the watchlist or a favorite).
+    const excludeIds = new Set([...Object.keys(entries), ...seenIds])
     const pool = new Map<string, MediaSummary>()
-    for (const item of [...Object.values(mediaCache), ...trending]) pool.set(item.id, item)
-    return recommendMedia({ pool: [...pool.values()], excludeIds, favoriteGenreIds, limit: 12 })
-  }, [trending, mediaCache, entries, favoriteGenreIds])
+    const sources = [
+      Object.values(mediaCache),
+      trendingMovies.data,
+      trendingShows.data,
+      genreA.data,
+      genreB.data,
+      topMovies.data,
+      topShows.data,
+    ]
+    for (const list of sources) for (const item of list ?? []) pool.set(item.id, item)
+    return recommendMedia({ pool: [...pool.values()], excludeIds, favoriteGenreIds, limit: 16 })
+  }, [trendingMovies.data, trendingShows.data, genreA.data, genreB.data, topMovies.data, topShows.data, mediaCache, entries, seenIds, favoriteGenreIds])
 
   const stats = useMemo(
     () => computeQuickStats({ entries, watchRecords, episodeProgress, ratings }),

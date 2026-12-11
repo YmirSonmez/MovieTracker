@@ -5,6 +5,7 @@ import { isLiveDataConfigured, queries, useQuery } from '@/services'
 import { getAllSummaries } from '@/data/catalog'
 import { toSummary } from '@/utils/media'
 import { findSimilarByGenre } from '@/utils/recommend'
+import { useSeenFilter } from '@/hooks/useSeenFilter'
 import { getNextEpisode, getShowCompletion, getSeasonCompletion } from '@/utils/progress'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
@@ -76,14 +77,19 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
   }, [selectedSeason])
 
   const fallbackPool = useMemo(() => (isLiveDataConfigured() ? [] : getAllSummaries()), [])
+  const filterSeen = useSeenFilter()
   const similar = useMemo(() => {
     if (!detail) return []
-    return detail.similar.length > 0 ? detail.similar : findSimilarByGenre(toSummary(detail), fallbackPool)
-  }, [detail, fallbackPool])
+    return filterSeen(detail.similar.length > 0 ? detail.similar : findSimilarByGenre(toSummary(detail), fallbackPool, 30))
+  }, [detail, fallbackPool, filterSeen])
   const recommended = useMemo(() => {
     if (!detail) return []
-    return detail.recommendations.length > 0 ? detail.recommendations : similar
-  }, [detail, similar])
+    if (detail.recommendations.length === 0) return similar
+    // Not a second copy of the "similar" rail.
+    const shown = new Set(similar.map((s) => s.id))
+    const fresh = filterSeen(detail.recommendations).filter((r) => !shown.has(r.id))
+    return fresh.length > 0 ? fresh : filterSeen(detail.recommendations)
+  }, [detail, similar, filterSeen])
 
   if (error) return <ErrorState onRetry={refetch} />
   if (isLoading || detail === undefined) return <DetailSkeleton />

@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Bookmark, Check, Heart, Star } from 'lucide-react'
+import { Bookmark, Check, Heart, Play, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { MediaSummary } from '@/types/media'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -19,6 +19,13 @@ interface MediaCardProps {
  * layer the GPU re-composites on each scroll frame. */
 const QUICK_ACTION = 'flex h-9 w-9 items-center justify-center rounded-full transition-colors lg:h-8 lg:w-8'
 
+/** Cards are at most ~200px wide (400 device px on a 2x screen): TMDB's
+ * w342 poster is plenty and about half the bytes of the w500 the catalog
+ * data carries. */
+function cardPoster(url: string): string {
+  return url.replace('/t/p/w500/', '/t/p/w342/')
+}
+
 /** Memoized: grids and rails hold dozens of these, and each subscribes to
  * its own library entry - a parent re-render shouldn't redo them all. */
 export const MediaCard = memo(function MediaCard({ summary, subtitle, className, showQuickActions = true }: MediaCardProps) {
@@ -31,9 +38,10 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
         <div className="aspect-2/3 w-full">
           {summary.posterPath ? (
             <img
-              src={summary.posterPath}
+              src={cardPoster(summary.posterPath)}
               alt=""
               loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
           ) : (
@@ -42,8 +50,13 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
         </div>
 
         {entry?.status === 'completed' && (
-          <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-success text-white shadow">
+          <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-success text-white shadow" title="İzlendi">
             <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+          </span>
+        )}
+        {entry?.status === 'watching' && (
+          <span className="absolute left-2 top-2 flex h-6 items-center gap-1 rounded-full bg-info px-2 text-[10px] font-semibold text-white shadow">
+            <Play className="h-3 w-3" fill="currentColor" /> İzleniyor
           </span>
         )}
 

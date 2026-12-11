@@ -51,8 +51,31 @@ export function useLibraryActions() {
       if (!confirmed) return
     }
     void useMediaCacheStore.getState().cache([summary])
+    const before = useLibraryStore.getState()
+    const prevEntry = before.entries[summary.id]
+    const prevStatus = prevEntry?.status
+    // markUnwatched can only restore "not in library" or "on the watchlist".
+    const canUndo = !before.watchRecords.some((r) => r.mediaId === summary.id) && (prevStatus === undefined || prevStatus === 'planned')
     void useLibraryStore.getState().markWatched(summary.id, summary.mediaType, undefined, summary.runtimeMinutes)
-    toast({ title: 'İzlendi olarak işaretlendi', description: summary.title, variant: 'success' })
+    // Watched titles leave Discover and recommendations right away, so a
+    // mis-tap needs a one-tap way back.
+    toast({
+      title: 'İzlendi olarak işaretlendi',
+      description: summary.title,
+      variant: 'success',
+      action: !canUndo
+        ? undefined
+        : {
+            label: 'Geri al',
+            onClick: async () => {
+              const store = useLibraryStore.getState()
+              await store.markUnwatched(summary.id)
+              if (prevEntry?.status === 'planned') {
+                await store.addToWatchlist(summary.id, summary.mediaType, prevEntry.watchlistPriority, prevEntry.watchlistNote)
+              }
+            },
+          },
+    })
   }
 
   function markUnwatched(summary: MediaSummary) {

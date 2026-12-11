@@ -1,10 +1,14 @@
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { queries, useQuery, type QueryDef } from '@/services'
 import { Button, ErrorState, RailSkeleton } from '@/components/ui'
 import { MediaRail } from '@/components/media/MediaRail'
 import { MediaGrid } from '@/components/media/MediaGrid'
 import { usePagedList } from '@/hooks/usePagedList'
+import { LoadMoreTrigger } from '@/components/media/LoadMoreTrigger'
+import { useSeenFilter } from '@/hooks/useSeenFilter'
 import { DiscoverFilters } from './DiscoverFilters'
+import { HideSeenToggle } from './HideSeenToggle'
 import { DEFAULT_FILTERS, toDiscoverParams, type FilterState } from './filterTypes'
 import { ROUTES } from '@/utils/routes'
 import type { MediaType, MediaSummary } from '@/types/media'
@@ -41,11 +45,26 @@ function writeFilters(filters: FilterState, lockedType?: MediaType): URLSearchPa
   return params
 }
 
+/** Below this many visible titles (after hiding watched ones) a rail also
+ * pulls in its list's next page. */
+const RAIL_MIN_ITEMS = 12
+
 /** One rail, loading on its own - each appears as soon as its own list is
  * ready (instantly when cached) instead of all waiting for the slowest. */
-function QueryRail({ title, seeAllPath, query }: { title: string; seeAllPath: string; query: QueryDef<MediaSummary[]> }) {
-  const { data, error, isLoading, refetch } = useQuery(query)
-  if (isLoading) {
+function QueryRail({ title, seeAllPath, pageQuery }: { title: string; seeAllPath: string; pageQuery: (page: number) => QueryDef<MediaSummary[]> }) {
+  const filterSeen = useSeenFilter()
+  const first = useQuery(pageQuery(1))
+  const firstVisible = useMemo(() => (first.data ? filterSeen(first.data) : null), [first.data, filterSeen])
+  const needsMore = Boolean(firstVisible && first.data && first.data.length > 0 && firstVisible.length < RAIL_MIN_ITEMS)
+  const second = useQuery(needsMore ? pageQuery(2) : null)
+  const items = useMemo(() => {
+    if (!firstVisible) return []
+    if (!second.data) return firstVisible
+    const ids = new Set(firstVisible.map((i) => i.id))
+    return [...firstVisible, ...filterSeen(second.data).filter((i) => !ids.has(i.id))]
+  }, [firstVisible, second.data, filterSeen])
+
+  if (first.isLoading) {
     return (
       <section className="flex flex-col gap-3" aria-busy="true">
         <h2 className="text-lg font-semibold text-text">{title}</h2>
@@ -53,20 +72,27 @@ function QueryRail({ title, seeAllPath, query }: { title: string; seeAllPath: st
       </section>
     )
   }
-  if (error) {
+  if (first.error) {
     return (
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-text">{title}</h2>
         <p className="flex items-center gap-3 text-sm text-text-muted">
           Yüklenemedi.
-          <Button variant="outline" size="sm" onClick={refetch}>
+          <Button variant="outline" size="sm" onClick={first.refetch}>
             Tekrar dene
           </Button>
         </p>
       </section>
     )
   }
-  return <MediaRail title={title} seeAllPath={seeAllPath} items={data ?? []} />
+  return (
+    <MediaRail
+      title={title}
+      seeAllPath={seeAllPath}
+      items={items}
+      emptyState={<p className="text-sm text-text-subtle">Bu listedekilerin hepsini izlemişsin.</p>}
+    />
+  )
 }
 
 export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
@@ -78,15 +104,21 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
   // The default (unfiltered) view shows the first page of each fixed TMDB
   // list; genre/year/rating filters need a real, paginated search instead.
   const params = toDiscoverParams(filters)
-  const filtered = usePagedList(isFiltering ? `discover:${filters.type}:${JSON.stringify(params)}` : null, (page) =>
-    queries.discover(filters.type, params, page),
+  const filterSeen = useSeenFilter()
+  const filtered = usePagedList(
+    isFiltering ? `discover:${filters.type}:${JSON.stringify(params)}` : null,
+    (page) => queries.discover(filters.type, params, page),
+    { filter: filterSeen },
   )
 
   return (
     <div className="flex flex-col gap-8 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-text">{title}</h1>
-        <DiscoverFilters value={filters} onChange={(next) => setSearchParams(writeFilters(next, lockedType), { replace: true })} />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <DiscoverFilters value={filters} onChange={(next) => setSearchParams(writeFilters(next, lockedType), { replace: true })} />
+          <HideSeenToggle hiddenCount={isFiltering ? filtered.hiddenCount : undefined} />
+        </div>
       </div>
 
       {isFiltering ? (
@@ -97,32 +129,26 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
         ) : (
           <>
             <MediaGrid items={filtered.items} />
-            {filtered.hasMore && filtered.items.length > 0 && (
-              <div className="flex justify-center">
-                <Button variant="outline" onClick={() => void filtered.loadMore()} loading={filtered.loadingMore} disabled={filtered.loadingMore}>
-                  Daha Fazla Yükle
-                </Button>
-              </div>
-            )}
+            <LoadMoreTrigger hasMore={filtered.hasMore} loading={filtered.loadingMore} onLoadMore={() => void filtered.loadMore()} />
           </>
         )
       ) : (
         <>
           {lockedType !== 'tv' && (
             <>
-              <QueryRail title="Bu Hafta Trend Filmler" seeAllPath={ROUTES.catalogList('movie', 'trending')} query={queries.movieList('trending')} />
-              <QueryRail title="Popüler Filmler" seeAllPath={ROUTES.catalogList('movie', 'popular')} query={queries.movieList('popular')} />
-              <QueryRail title="En Çok Beğenilen Filmler" seeAllPath={ROUTES.catalogList('movie', 'topRated')} query={queries.movieList('topRated')} />
-              <QueryRail title="Yeni Vizyona Girenler" seeAllPath={ROUTES.catalogList('movie', 'nowPlaying')} query={queries.movieList('nowPlaying')} />
-              <QueryRail title="Yakında" seeAllPath={ROUTES.catalogList('movie', 'upcoming')} query={queries.movieList('upcoming')} />
+              <QueryRail title="Bu Hafta Trend Filmler" seeAllPath={ROUTES.catalogList('movie', 'trending')} pageQuery={(p) => queries.movieList('trending', p)} />
+              <QueryRail title="Popüler Filmler" seeAllPath={ROUTES.catalogList('movie', 'popular')} pageQuery={(p) => queries.movieList('popular', p)} />
+              <QueryRail title="En Çok Beğenilen Filmler" seeAllPath={ROUTES.catalogList('movie', 'topRated')} pageQuery={(p) => queries.movieList('topRated', p)} />
+              <QueryRail title="Yeni Vizyona Girenler" seeAllPath={ROUTES.catalogList('movie', 'nowPlaying')} pageQuery={(p) => queries.movieList('nowPlaying', p)} />
+              <QueryRail title="Yakında" seeAllPath={ROUTES.catalogList('movie', 'upcoming')} pageQuery={(p) => queries.movieList('upcoming', p)} />
             </>
           )}
           {lockedType !== 'movie' && (
             <>
-              <QueryRail title="Bu Hafta Trend Diziler" seeAllPath={ROUTES.catalogList('tv', 'trending')} query={queries.tvList('trending')} />
-              <QueryRail title="Popüler Diziler" seeAllPath={ROUTES.catalogList('tv', 'popular')} query={queries.tvList('popular')} />
-              <QueryRail title="En Çok Beğenilen Diziler" seeAllPath={ROUTES.catalogList('tv', 'topRated')} query={queries.tvList('topRated')} />
-              <QueryRail title="Yayında Olanlar" seeAllPath={ROUTES.catalogList('tv', 'onTheAir')} query={queries.tvList('onTheAir')} />
+              <QueryRail title="Bu Hafta Trend Diziler" seeAllPath={ROUTES.catalogList('tv', 'trending')} pageQuery={(p) => queries.tvList('trending', p)} />
+              <QueryRail title="Popüler Diziler" seeAllPath={ROUTES.catalogList('tv', 'popular')} pageQuery={(p) => queries.tvList('popular', p)} />
+              <QueryRail title="En Çok Beğenilen Diziler" seeAllPath={ROUTES.catalogList('tv', 'topRated')} pageQuery={(p) => queries.tvList('topRated', p)} />
+              <QueryRail title="Yayında Olanlar" seeAllPath={ROUTES.catalogList('tv', 'onTheAir')} pageQuery={(p) => queries.tvList('onTheAir', p)} />
             </>
           )}
         </>

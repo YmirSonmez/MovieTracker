@@ -5,6 +5,9 @@ import { usePagedList } from '@/hooks/usePagedList'
 import { Button, ErrorState, PosterCardSkeleton } from '@/components/ui'
 import { MediaGrid } from '@/components/media/MediaGrid'
 import { ROUTES } from '@/utils/routes'
+import { useSeenFilter } from '@/hooks/useSeenFilter'
+import { LoadMoreTrigger } from '@/components/media/LoadMoreTrigger'
+import { HideSeenToggle } from '@/components/discover/HideSeenToggle'
 
 /**
  * The full, paginated view behind every rail's "Tümünü gör" link on
@@ -14,9 +17,11 @@ import { ROUTES } from '@/utils/routes'
 export function CatalogListPage() {
   const { mediaType, category } = useParams<{ mediaType: string; category: string }>()
   const entry = getCatalogCategory(mediaType, category)
-  const { items, isLoading, error, refetch, hasMore, loadMore, loadingMore } = usePagedList(
+  const filterSeen = useSeenFilter()
+  const { items, hiddenCount, isLoading, error, refetch, hasMore, loadMore, loadingMore } = usePagedList(
     entry ? `catalog:${mediaType}:${category}` : null,
     (page) => entry!.page(page),
+    { filter: filterSeen },
   )
 
   if (!entry) {
@@ -37,7 +42,8 @@ export function CatalogListPage() {
             <ArrowLeft className="h-4 w-4" /> Geri
           </Link>
         </Button>
-        <h1 className="min-w-0 truncate text-2xl font-bold text-text">{entry.title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-2xl font-bold text-text">{entry.title}</h1>
+        <HideSeenToggle hiddenCount={hiddenCount} className="shrink-0" />
       </div>
 
       {error ? (
@@ -51,13 +57,7 @@ export function CatalogListPage() {
       ) : (
         <>
           <MediaGrid items={items} />
-          {hasMore && items.length > 0 && (
-            <div className="flex justify-center">
-              <Button variant="outline" onClick={() => void loadMore()} loading={loadingMore} disabled={loadingMore}>
-                Daha Fazla Yükle
-              </Button>
-            </div>
-          )}
+          <LoadMoreTrigger hasMore={hasMore} loading={loadingMore} onLoadMore={() => void loadMore()} />
         </>
       )}
     </div>

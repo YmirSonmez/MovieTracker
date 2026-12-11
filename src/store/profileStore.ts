@@ -29,7 +29,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   async hydrate() {
     const [storedProfile, storedSettings] = await Promise.all([storage.getProfile(), storage.getSettings()])
     const profile = storedProfile ?? { ...DEFAULT_PROFILE, joinedAt: new Date().toISOString() }
-    const settings = storedSettings ?? DEFAULT_SETTINGS
+    // Merged over the defaults so settings saved (or synced, or imported)
+    // before a newer option existed still get that option's default.
+    const settings = { ...DEFAULT_SETTINGS, ...storedSettings }
     // Written as "initial" defaults: they must never outrank the real
     // profile/settings arriving from another device on first sync.
     if (!storedProfile) await storage.putProfile(profile, { initial: true })
