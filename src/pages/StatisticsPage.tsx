@@ -10,6 +10,8 @@ import { GenreDistributionChart } from '@/components/stats/GenreDistributionChar
 import { RatingDistributionChart } from '@/components/stats/RatingDistributionChart'
 import { MonthlyActivityChart } from '@/components/stats/MonthlyActivityChart'
 import { WatchTimeChart } from '@/components/stats/WatchTimeChart'
+import { ActivityHeatmap } from '@/components/stats/ActivityHeatmap'
+import { YearInReview } from '@/components/stats/YearInReview'
 import type { MediaSummary } from '@/types/media'
 
 export function StatisticsPage() {
@@ -43,12 +45,24 @@ export function StatisticsPage() {
     return getMonthlyActivity(yearRecords, yearEpisodes, 12)
   }, [watchRecords, episodeProgress, year])
 
+  const dayCounts = useMemo(() => {
+    const map = new Map<string, number>()
+    const add = (iso: string) => {
+      const d = new Date(iso)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      map.set(key, (map.get(key) ?? 0) + 1)
+    }
+    for (const r of watchRecords) add(r.watchedAt)
+    for (const p of episodeProgress) if (p.watched && p.watchedAt) add(p.watchedAt)
+    return map
+  }, [watchRecords, episodeProgress])
+
   const isEmpty = stats.moviesWatched === 0 && stats.episodesWatched === 0
 
   return (
     <div className="flex flex-col gap-8 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-text">İstatistikler</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">İstatistikler</h1>
         {availableYears.length > 1 && (
           <Select value={year} onValueChange={setYear} options={availableYears.map((y) => ({ value: String(y), label: String(y) }))} size="sm" />
         )}
@@ -62,6 +76,13 @@ export function StatisticsPage() {
         </Card>
       ) : (
         <>
+          <YearInReview year={Number(year)} watchRecords={watchRecords} episodeProgress={episodeProgress} ratings={ratings} mediaCache={mediaCache} />
+
+          <Card className="p-4 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-text">İzleme Takvimi · {year}</h2>
+            <ActivityHeatmap year={Number(year)} counts={dayCounts} />
+          </Card>
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <StatCard label="Film" value={stats.moviesWatched} icon={Clapperboard} />
             <StatCard label="Dizi" value={stats.showsInProgressOrCompleted} icon={Film} />
