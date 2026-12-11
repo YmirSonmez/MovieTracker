@@ -13,8 +13,12 @@ const preloaders: Array<() => Promise<void>> = []
  * whose code is heavy enough (the charts library on Statistics) that
  * evaluating it at a random moment could itself cause a stutter.
  */
-export function lazyPage(load: () => Promise<ComponentType>, options: { preload?: boolean } = {}): ComponentType {
-  let Loaded: ComponentType | null = null
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lazyPage<P extends Record<string, any> = Record<string, never>>(
+  load: () => Promise<ComponentType<P>>,
+  options: { preload?: boolean } = {},
+): ComponentType<P> {
+  let Loaded: ComponentType<P> | null = null
   let pending: Promise<void> | null = null
   const preload = (): Promise<void> =>
     (pending ??= load().then(
@@ -29,11 +33,11 @@ export function lazyPage(load: () => Promise<ComponentType>, options: { preload?
   const Lazy = lazy(() => preload().then(() => ({ default: Loaded! })))
   if (options.preload !== false) preloaders.push(preload)
 
-  function Page() {
+  function Page(props: P) {
     // Decided once per mount: switching from Lazy to Loaded mid-life would
     // remount the page and lose its state.
     const [ready] = useState(() => Loaded !== null)
-    return createElement(ready && Loaded ? Loaded : Lazy)
+    return createElement((ready && Loaded ? Loaded : Lazy) as ComponentType<P>, props)
   }
   return Page
 }

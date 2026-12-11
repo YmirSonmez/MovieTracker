@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, CalendarDays, Clapperboard, Compass, Dices, Film, Sparkles } from 'lucide-react'
+import { BarChart3, CalendarDays, Clapperboard, Compass, Dices, Film, Flame, Sparkles } from 'lucide-react'
+import { activeDays, computeStreaks } from '@/utils/streaks'
 import { openPicker } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useRatingsStore } from '@/store/ratingsStore'
@@ -205,7 +206,10 @@ export function HomePage() {
     <div className="flex flex-col gap-10 py-4 sm:py-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-text-subtle">{greeting()}</p>
+          <p className="flex items-center gap-2 text-sm font-medium text-text-subtle">
+            {greeting()}
+            <StreakPill />
+          </p>
           <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
             {profile.avatarEmoji} {profile.displayName}
           </h1>
@@ -292,6 +296,23 @@ export function HomePage() {
         <MediaRail title="Bu Hafta Popüler" seeAllPath={ROUTES.discover} items={trending} emptyState={<EmptyRail text="Şu an popüler içerik yok." />} />
       )}
     </div>
+  )
+}
+
+/** "🔥 3 gün" while a daily watching streak is alive (today or yesterday). */
+function StreakPill() {
+  const watchRecords = useLibraryStore((s) => s.watchRecords)
+  const episodeProgress = useLibraryStore((s) => s.episodeProgress)
+  const current = useMemo(() => computeStreaks(activeDays(watchRecords, episodeProgress)).current, [watchRecords, episodeProgress])
+  if (current < 2) return null
+  return (
+    <Link
+      to={ROUTES.statistics}
+      title="Üst üste izleme serin"
+      className="flex items-center gap-1 rounded-full bg-orange-500/15 px-2 py-0.5 text-xs font-semibold text-orange-400 transition-colors hover:bg-orange-500/25"
+    >
+      <Flame className="h-3.5 w-3.5" fill="currentColor" /> {current} gün seri
+    </Link>
   )
 }
 

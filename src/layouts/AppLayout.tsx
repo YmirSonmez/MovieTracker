@@ -1,15 +1,13 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from '@/components/nav/TopBar'
 import { Sidebar } from '@/components/nav/Sidebar'
 import { BottomNav } from '@/components/nav/BottomNav'
 import { BootSplash } from '@/components/nav/BootSplash'
-import { CommandPalette } from '@/components/CommandPalette'
 import { Toaster } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { BackToTop } from '@/components/nav/BackToTop'
 import { RatePrompt } from '@/components/rating/RatePrompt'
-import { WhatToWatchDialog } from '@/components/picker/WhatToWatchDialog'
 import { bootStores } from '@/store/init'
 import { useProfileStore } from '@/store/profileStore'
 import { useSyncStore } from '@/store/syncStore'
@@ -17,7 +15,8 @@ import { toast } from '@/store/toastStore'
 import { applyTheme, watchSystemTheme } from '@/utils/theme'
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
-import { preloadPages } from '@/utils/lazyPage'
+import { lazyPage, preloadPages } from '@/utils/lazyPage'
+import { usePickerStore } from '@/store/pickerStore'
 import { getAccessToken, getAccount, isGoogleConfigured } from '@/services/auth/google'
 import { hasSyncedBefore, reconnectGoogle, startSync, syncNow } from '@/services/sync/engine'
 import { warmQueryCache } from '@/services'
@@ -27,10 +26,21 @@ import { ROUTES } from '@/utils/routes'
  * the app anyway (sync carries on in the background). */
 const FIRST_SYNC_WAIT_MS = 20_000
 
+// Overlays load on first use (and in the idle preload queue), keeping them
+// out of the boot bundle.
+const CommandPalette = lazyPage(() => import('@/components/CommandPalette').then((m) => m.CommandPalette))
+const WhatToWatchDialog = lazyPage(() => import('@/components/picker/WhatToWatchDialog').then((m) => m.WhatToWatchDialog))
+
 export function AppLayout() {
   const [ready, setReady] = useState(false)
   const [fetchingAccount, setFetchingAccount] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const pickerOpen = usePickerStore((s) => s.open)
+  // Once mounted, an overlay stays mounted so its close animation can play.
+  const [paletteUsed, setPaletteUsed] = useState(false)
+  const [pickerUsed, setPickerUsed] = useState(false)
+  if (paletteOpen && !paletteUsed) setPaletteUsed(true)
+  if (pickerOpen && !pickerUsed) setPickerUsed(true)
   const theme = useProfileStore((s) => s.settings.theme)
   const { pathname } = useLocation()
   // The only gate: is this device linked to an account at all? An expired
@@ -109,8 +119,10 @@ export function AppLayout() {
         </main>
       </div>
       <BottomNav />
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
-      <WhatToWatchDialog />
+      <Suspense fallback={null}>
+        {paletteUsed && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
+        {pickerUsed && <WhatToWatchDialog />}
+      </Suspense>
       <BackToTop />
       <RatePrompt />
       <Toaster />

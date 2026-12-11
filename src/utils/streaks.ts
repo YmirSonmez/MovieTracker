@@ -1,4 +1,6 @@
-function dayKey(d: Date): string {
+import type { EpisodeProgress, WatchRecord } from '@/types/watch'
+
+export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
@@ -26,3 +28,11 @@ export function computeStreaks(activeDays: Set<string>): { current: number; long
   return { current, longest }
 }
 
+
+/** Local-day keys on which anything was watched (movies or episodes). */
+export function activeDays(watchRecords: WatchRecord[], episodeProgress: EpisodeProgress[]): Set<string> {
+  const days = new Set<string>()
+  for (const r of watchRecords) days.add(dayKey(new Date(r.watchedAt)))
+  for (const p of episodeProgress) if (p.watched && p.watchedAt) days.add(dayKey(new Date(p.watchedAt)))
+  return days
+}

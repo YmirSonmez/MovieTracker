@@ -5,7 +5,7 @@ import { useLibraryStore } from '@/store/libraryStore'
 import { useRatingsStore } from '@/store/ratingsStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { computeQuickStats, formatWatchTime, getGenreDistribution } from '@/utils/stats'
-import { computeStreaks } from '@/utils/streaks'
+import { activeDays, computeStreaks } from '@/utils/streaks'
 import { useListsStore } from '@/store/listsStore'
 import { Achievements, type AchievementInput } from '@/components/profile/Achievements'
 import { toast } from '@/store/toastStore'
@@ -58,15 +58,10 @@ export function ProfilePage() {
   const genreDist = useMemo(() => getGenreDistribution(watchedSummaries), [watchedSummaries])
 
   const achievementInput = useMemo<AchievementInput>(() => {
-    const days = new Set<string>()
+    const days = activeDays(watchRecords, episodeProgress)
     let lateNight = 0
-    const add = (iso: string) => {
-      const d = new Date(iso)
-      days.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
-      if (d.getHours() < 5) lateNight++
-    }
-    for (const r of watchRecords) add(r.watchedAt)
-    for (const p of episodeProgress) if (p.watched && p.watchedAt) add(p.watchedAt)
+    for (const r of watchRecords) if (new Date(r.watchedAt).getHours() < 5) lateNight++
+    for (const p of episodeProgress) if (p.watched && p.watchedAt && new Date(p.watchedAt).getHours() < 5) lateNight++
     const all = Object.values(entries)
     return {
       movies: stats.moviesWatched,
