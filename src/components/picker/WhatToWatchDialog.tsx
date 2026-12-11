@@ -5,7 +5,7 @@ import { usePickerStore } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { queries, useQuery } from '@/services'
-import { useSeenIds } from '@/hooks/useSeenFilter'
+import { useDismissedIds, useSeenIds } from '@/hooks/useSeenFilter'
 import { genreName } from '@/data/genres'
 import { ROUTES } from '@/utils/routes'
 import { cn } from '@/utils/cn'
@@ -52,6 +52,7 @@ export function WhatToWatchDialog() {
   const entries = useLibraryStore((s) => s.entries)
   const cache = useMediaCacheStore((s) => s.items)
   const seen = useSeenIds()
+  const dismissed = useDismissedIds()
 
   const watchlist = useMemo(
     () =>
@@ -72,8 +73,8 @@ export function WhatToWatchDialog() {
 
   const base = useMemo(() => {
     if (effectiveSource === 'watchlist') return watchlist
-    return [...(trendingMovies.data ?? []), ...(trendingShows.data ?? [])].filter((s) => !seen.has(s.id) && !entries[s.id])
-  }, [effectiveSource, watchlist, trendingMovies.data, trendingShows.data, seen, entries])
+    return [...(trendingMovies.data ?? []), ...(trendingShows.data ?? [])].filter((s) => !seen.has(s.id) && !dismissed.has(s.id) && !entries[s.id])
+  }, [effectiveSource, watchlist, trendingMovies.data, trendingShows.data, seen, dismissed, entries])
 
   const genres = useMemo(() => {
     const count = new Map<number, number>()

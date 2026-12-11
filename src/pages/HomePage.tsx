@@ -11,7 +11,7 @@ import { fetchQuery, queries, useQuery } from '@/services'
 import { getNextEpisode, getSeasonCompletion } from '@/utils/progress'
 import { toSummary } from '@/utils/media'
 import { inferFavoriteGenres, recommendMedia } from '@/utils/recommend'
-import { useSeenFilter, useSeenIds } from '@/hooks/useSeenFilter'
+import { useDismissedIds, useSeenFilter, useSeenIds } from '@/hooks/useSeenFilter'
 import { computeQuickStats, formatWatchTime } from '@/utils/stats'
 import { getLastActivityMap } from '@/utils/activity'
 import { genreName } from '@/data/genres'
@@ -89,6 +89,7 @@ export function HomePage() {
 
   const filterSeen = useSeenFilter()
   const seenIds = useSeenIds()
+  const dismissedIds = useDismissedIds()
   const trendingMovies = useQuery(queries.movieList('trending'))
   const trendingShows = useQuery(queries.tvList('trending'))
   const trending = useMemo(
@@ -154,7 +155,7 @@ export function HomePage() {
     if (!trendingMovies.data && !trendingShows.data) return []
     // Never recommend anything already in the library (watched, watching,
     // on the watchlist or a favorite).
-    const excludeIds = new Set([...Object.keys(entries), ...seenIds])
+    const excludeIds = new Set([...Object.keys(entries), ...seenIds, ...dismissedIds])
     const pool = new Map<string, MediaSummary>()
     const sources = [
       Object.values(mediaCache),
@@ -167,7 +168,7 @@ export function HomePage() {
     ]
     for (const list of sources) for (const item of list ?? []) pool.set(item.id, item)
     return recommendMedia({ pool: [...pool.values()], excludeIds, favoriteGenreIds, limit: 16 })
-  }, [trendingMovies.data, trendingShows.data, genreA.data, genreB.data, topMovies.data, topShows.data, mediaCache, entries, seenIds, favoriteGenreIds])
+  }, [trendingMovies.data, trendingShows.data, genreA.data, genreB.data, topMovies.data, topShows.data, mediaCache, entries, seenIds, dismissedIds, favoriteGenreIds])
 
   const stats = useMemo(
     () => computeQuickStats({ entries, watchRecords, episodeProgress, ratings }),

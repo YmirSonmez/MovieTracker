@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Bookmark, Check, Heart, ListPlus, RotateCcw, Trash2 } from 'lucide-react'
+import { Bookmark, Check, EyeOff, Heart, ListPlus, RotateCcw, Trash2 } from 'lucide-react'
 import { isLiveDataConfigured, queries, useQuery } from '@/services'
 import { getAllSummaries } from '@/data/catalog'
 import { toSummary } from '@/utils/media'
 import { findSimilarByGenre } from '@/utils/recommend'
-import { useSeenFilter } from '@/hooks/useSeenFilter'
+import { useDismissedIds, useSeenFilter } from '@/hooks/useSeenFilter'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
@@ -34,8 +34,9 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false)
 
   const entry = useLibraryStore((s) => s.entries[mediaId])
+  const dismissed = useDismissedIds()
   const watchedAt = useLibraryStore((s) => s.watchRecords.find((r) => r.mediaId === mediaId)?.watchedAt)
-  const { toggleFavorite, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched } = useLibraryActions()
+  const { toggleFavorite, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, dismiss } = useLibraryActions()
 
   useEffect(() => {
     if (detail) void useMediaCacheStore.getState().cache([toSummary(detail)])
@@ -112,6 +113,11 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
                 <ListPlus className="h-4 w-4" />
               </Button>
               <ShareButton title={detail.title} />
+              {!entry && !dismissed.has(mediaId) && (
+                <Button variant="ghost" size="icon" aria-label="İlgilenmiyorum" title="İlgilenmiyorum - bir daha önerme" onClick={() => dismiss(toSummary(detail))}>
+                  <EyeOff className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           </>
         }

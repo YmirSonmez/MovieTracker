@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Bookmark, Check, Heart, Play, Star } from 'lucide-react'
+import { Bookmark, Check, EyeOff, Heart, Play, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { MediaSummary } from '@/types/media'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -35,7 +35,7 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
   // its status catches up (that only happens on its detail page).
   const hasEpisodeProgress = useLibraryStore((s) => summary.mediaType === 'tv' && showsWithProgress(s.episodeProgress).has(summary.id))
   const inProgress = entry?.status === 'watching' || (hasEpisodeProgress && entry?.status !== 'completed' && entry?.status !== 'dropped')
-  const { toggleFavorite, addToWatchlist, markWatched } = useLibraryActions()
+  const { toggleFavorite, addToWatchlist, markWatched, dismiss } = useLibraryActions()
 
   return (
     <div className={cn('group flex w-full flex-col gap-2', className)}>
@@ -72,6 +72,20 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
           </span>
         )}
 
+        {showQuickActions && !entry && !hasEpisodeProgress && (
+          <button
+            type="button"
+            aria-label="İlgilenmiyorum"
+            title="İlgilenmiyorum - bir daha önerme"
+            onClick={(e) => {
+              e.preventDefault()
+              dismiss(summary)
+            }}
+            className="absolute right-2 top-2 hidden h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white/85 opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/75 hover:text-white focus-visible:opacity-100 group-hover:opacity-100 lg:flex"
+          >
+            <EyeOff className="h-3.5 w-3.5" />
+          </button>
+        )}
         {showQuickActions && (
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-1.5 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-100 transition-opacity duration-200 lg:opacity-0 lg:group-hover:opacity-100">
             <button

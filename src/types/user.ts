@@ -13,6 +13,8 @@ export interface UserProfile {
   favoriteMediaIds: string[]
   /** Free-form personal notes. Optional: profiles saved before notes existed lack it. */
   notes?: ProfileNote[]
+  /** Titles marked "not interested": kept out of Discover and recommendations. */
+  dismissedIds?: string[]
 }
 
 export type ThemePreference = 'dark' | 'light' | 'system'

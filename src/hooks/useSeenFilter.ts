@@ -55,5 +55,22 @@ export function useHideSeen(): boolean {
 export function useSeenFilter(): (items: MediaSummary[]) => MediaSummary[] {
   const hide = useHideSeen()
   const seen = useSeenIds()
-  return useCallback((items: MediaSummary[]) => (hide && seen.size > 0 ? items.filter((item) => !seen.has(item.id)) : items), [hide, seen])
+  const dismissed = useDismissedIds()
+  return useCallback(
+    (items: MediaSummary[]) => {
+      const hideSeen = hide && seen.size > 0
+      if (!hideSeen && dismissed.size === 0) return items
+      return items.filter((item) => !dismissed.has(item.id) && !(hideSeen && seen.has(item.id)))
+    },
+    [hide, seen, dismissed],
+  )
+}
+
+const EMPTY: string[] = []
+
+/** Titles the user said they're not interested in - hidden whatever the
+ * "hide watched" setting says, because they asked for exactly that. */
+export function useDismissedIds(): Set<string> {
+  const ids = useProfileStore((s) => s.profile.dismissedIds ?? EMPTY)
+  return useMemo(() => new Set(ids), [ids])
 }

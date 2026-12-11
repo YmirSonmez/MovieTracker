@@ -28,6 +28,24 @@ export function useLibraryActions() {
     })
   }
 
+  function dismiss(summary: MediaSummary) {
+    const profile = useProfileStore.getState()
+    const current = profile.profile.dismissedIds ?? []
+    if (current.includes(summary.id)) return
+    void profile.updateProfile({ dismissedIds: [...current, summary.id] })
+    toast({
+      title: 'Bir daha önerilmeyecek',
+      description: summary.title,
+      action: {
+        label: 'Geri al',
+        onClick: () => {
+          const ids = useProfileStore.getState().profile.dismissedIds ?? []
+          void useProfileStore.getState().updateProfile({ dismissedIds: ids.filter((id) => id !== summary.id) })
+        },
+      },
+    })
+  }
+
   function addToWatchlist(summary: MediaSummary) {
     void useMediaCacheStore.getState().cache([summary])
     void useLibraryStore.getState().addToWatchlist(summary.id, summary.mediaType)
@@ -89,5 +107,5 @@ export function useLibraryActions() {
     toast({ title: 'İzlenmedi olarak işaretlendi', description: summary.title })
   }
 
-  return { toggleFavorite, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched }
+  return { toggleFavorite, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, dismiss }
 }

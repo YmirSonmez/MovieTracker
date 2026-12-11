@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { Bookmark, Check, CheckCheck, Heart, ListPlus, Play, Trash2, X } from 'lucide-react'
+import { Bookmark, Check, CheckCheck, EyeOff, Heart, ListPlus, Play, Trash2, X } from 'lucide-react'
 import { isLiveDataConfigured, queries, useQuery } from '@/services'
 import { getAllSummaries } from '@/data/catalog'
 import { toSummary } from '@/utils/media'
 import { findSimilarByGenre } from '@/utils/recommend'
-import { useSeenFilter } from '@/hooks/useSeenFilter'
+import { useDismissedIds, useSeenFilter } from '@/hooks/useSeenFilter'
 import { getNextEpisode, getShowCompletion, getSeasonCompletion } from '@/utils/progress'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
@@ -55,7 +55,8 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
 
   const episodeProgress = useLibraryStore((s) => s.episodeProgress)
   const entry = useLibraryStore((s) => s.entries[mediaId])
-  const { toggleFavorite, addToWatchlist, removeFromWatchlist } = useLibraryActions()
+  const dismissed = useDismissedIds()
+  const { toggleFavorite, addToWatchlist, removeFromWatchlist, dismiss } = useLibraryActions()
 
   useEffect(() => {
     if (detail) void useMediaCacheStore.getState().cache([toSummary(detail)])
@@ -185,6 +186,11 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
                 <ListPlus className="h-4 w-4" />
               </Button>
               <ShareButton title={detail.title} />
+              {!entry && !dismissed.has(mediaId) && (
+                <Button variant="ghost" size="icon" aria-label="İlgilenmiyorum" title="İlgilenmiyorum - bir daha önerme" onClick={() => dismiss(toSummary(detail))}>
+                  <EyeOff className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           </>
         }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, Check, Info, Star } from 'lucide-react'
+import { Bookmark, Check, Info, Star, EyeOff } from 'lucide-react'
 import type { MediaSummary } from '@/types/media'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
@@ -26,7 +26,7 @@ export function Spotlight({ items, eyebrow }: SpotlightProps) {
   const [paused, setPaused] = useState(false)
   const current = picks[Math.min(index, picks.length - 1)]
   const entry = useLibraryStore((s) => (current ? s.entries[current.id] : undefined))
-  const { addToWatchlist, removeFromWatchlist, markWatched } = useLibraryActions()
+  const { addToWatchlist, removeFromWatchlist, markWatched, dismiss } = useLibraryActions()
 
   useEffect(() => {
     if (paused || picks.length < 2) return
@@ -113,6 +113,17 @@ export function Spotlight({ items, eyebrow }: SpotlightProps) {
           >
             <Check className="h-4 w-4" />
           </button>
+          {!entry && (
+            <button
+              type="button"
+              onClick={() => dismiss(current)}
+              aria-label="İlgilenmiyorum"
+              title="İlgilenmiyorum - bir daha önerme"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-text backdrop-blur-md transition-colors hover:bg-white/20 active:scale-[0.97]"
+            >
+              <EyeOff className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 

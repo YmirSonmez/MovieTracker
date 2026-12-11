@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Database, Download, XCircle } from 'lucide-react'
 import { useProfileStore } from '@/store/profileStore'
+import { toast } from '@/store/toastStore'
 import { useApiConfigStore } from '@/store/apiConfigStore'
 import { applyTheme } from '@/utils/theme'
 import { isLiveDataConfigured } from '@/services'
@@ -15,6 +16,8 @@ import type { ThemePreference } from '@/types/user'
 export function SettingsPage() {
   const settings = useProfileStore((s) => s.settings)
   const updateSettings = useProfileStore((s) => s.updateSettings)
+  const updateProfile = useProfileStore((s) => s.updateProfile)
+  const dismissedCount = useProfileStore((s) => s.profile.dismissedIds?.length ?? 0)
   // Subscribing to the personal key directly makes this component re-render
   // when it changes, so the badge below (driven by isLiveDataConfigured())
   // reflects the latest value instead of the one captured at first render.
@@ -91,6 +94,31 @@ export function SettingsPage() {
               label="İzleme listemdekileri de gizle"
               disabled={!(settings.hideWatchedInDiscover ?? true)}
             />
+          }
+        />
+        <SettingsRow
+          title="İlgilenmediklerim"
+          description={
+            dismissedCount > 0
+              ? `${dismissedCount} yapımı "ilgilenmiyorum" olarak işaretledin; bunlar hiçbir yerde önerilmez`
+              : 'Kartlardaki göz simgesiyle işaretlediğin yapımlar burada sayılır'
+          }
+          control={
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={dismissedCount === 0}
+              onClick={() => {
+                const previous = useProfileStore.getState().profile.dismissedIds ?? []
+                void updateProfile({ dismissedIds: [] })
+                toast({
+                  title: 'Gizlenenler geri getirildi',
+                  action: { label: 'Geri al', onClick: () => void useProfileStore.getState().updateProfile({ dismissedIds: previous }) },
+                })
+              }}
+            >
+              Sıfırla
+            </Button>
           }
         />
       </SettingsSection>
