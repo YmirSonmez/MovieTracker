@@ -28,6 +28,7 @@ interface ContinueItem {
   summary: MediaSummary
   nextEpisode: Episode
   percent: number
+  lastWatchedAt?: string
 }
 
 function useContinueWatching(): ContinueItem[] | null {
@@ -43,6 +44,7 @@ function useContinueWatching(): ContinueItem[] | null {
     [entries],
   )
   const idsKey = watchingIds.join(',')
+  const lastActivity = useMemo(() => getLastActivityMap([], episodeProgress), [episodeProgress])
 
   // Show details (with every season's episodes) only when the set of shows
   // changes - served from the query cache, so usually instantly. Marking an
@@ -74,10 +76,11 @@ function useContinueWatching(): ContinueItem[] | null {
       if (!next) continue
       const season = detail.seasons.find((s) => s.seasonNumber === next.seasonNumber)
       const completion = season ? getSeasonCompletion(season, episodeProgress) : { percent: 0 }
-      results.push({ summary: toSummary(detail), nextEpisode: next, percent: completion.percent })
+      results.push({ summary: toSummary(detail), nextEpisode: next, percent: completion.percent, lastWatchedAt: lastActivity.get(detail.id) })
     }
-    return results
-  }, [details, episodeProgress, watchingIds])
+    // The show you were just watching comes first.
+    return results.sort((a, b) => (b.lastWatchedAt ?? '').localeCompare(a.lastWatchedAt ?? ''))
+  }, [details, episodeProgress, watchingIds, lastActivity])
 }
 
 export function HomePage() {
@@ -235,7 +238,7 @@ export function HomePage() {
           <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">Devam Et</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {continueWatching.map((item) => (
-              <ContinueWatchingCard key={item.summary.id} summary={item.summary} nextEpisode={item.nextEpisode} percent={item.percent} />
+              <ContinueWatchingCard key={item.summary.id} summary={item.summary} nextEpisode={item.nextEpisode} percent={item.percent} lastWatchedAt={item.lastWatchedAt} />
             ))}
           </div>
         </section>

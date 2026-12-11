@@ -7,9 +7,20 @@ interface ContinueWatchingCardProps {
   summary: MediaSummary
   nextEpisode: Episode
   percent: number
+  lastWatchedAt?: string
 }
 
-export function ContinueWatchingCard({ summary, nextEpisode, percent }: ContinueWatchingCardProps) {
+function idleLabel(iso?: string): string | null {
+  if (!iso) return null
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  if (days < 7) return null
+  if (days < 30) return `${Math.floor(days / 7)} haftadır ara verdin`
+  if (days < 365) return `${Math.floor(days / 30)} aydır ara verdin`
+  return '1 yılı aşkın ara'
+}
+
+export function ContinueWatchingCard({ summary, nextEpisode, percent, lastWatchedAt }: ContinueWatchingCardProps) {
+  const idle = idleLabel(lastWatchedAt)
   const continueSearch = `?continue=s${nextEpisode.seasonNumber}e${nextEpisode.episodeNumber}`
 
   return (
@@ -39,6 +50,7 @@ export function ContinueWatchingCard({ summary, nextEpisode, percent }: Continue
             S{nextEpisode.seasonNumber} E{String(nextEpisode.episodeNumber).padStart(2, '0')}
           </p>
           <p className="truncate text-sm text-text-muted">{nextEpisode.name}</p>
+          {idle && <p className="mt-0.5 truncate text-[11px] font-medium text-warning">{idle}</p>}
         </div>
         <div className="mt-2 flex items-center gap-3">
           <ProgressBar percent={percent} className="flex-1" label={`${summary.title} ilerlemesi`} />
