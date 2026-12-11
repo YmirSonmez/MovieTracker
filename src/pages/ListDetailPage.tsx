@@ -81,7 +81,7 @@ function AddItemsDialog({ open, onOpenChange, listId, itemIds }: { open: boolean
                 <span
                   className={cn(
                     'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors',
-                    added ? 'border-accent bg-accent text-accent-fg' : 'border-border text-text-subtle',
+                    added ? 'border-accent bg-accent text-accent-foreground' : 'border-border text-text-subtle',
                   )}
                 >
                   {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
