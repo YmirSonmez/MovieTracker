@@ -3,7 +3,7 @@ import { storage } from '@/services/storage/repository'
 import { generateId, episodeProgressId } from '@/utils/id'
 import { getShowCompletion } from '@/utils/progress'
 import { persist } from './persist'
-import type { MediaType, Season } from '@/types/media'
+import type { Episode, MediaType, Season } from '@/types/media'
 import type { EpisodeProgress, LibraryEntry, WatchlistPriority, WatchRecord, WatchStatus } from '@/types/watch'
 
 interface LibraryState {
@@ -30,6 +30,8 @@ interface LibraryState {
   markEpisodeWatched: (showId: string, seasonNumber: number, episodeNumber: number, watchedAt?: string, runtimeMinutes?: number) => Promise<void>
   markEpisodeUnwatched: (showId: string, seasonNumber: number, episodeNumber: number) => Promise<void>
   markSeasonWatched: (showId: string, season: Season) => Promise<void>
+  /** Marks the given episodes watched in one write (e.g. "watched up to here"). */
+  markEpisodesWatched: (showId: string, episodes: Episode[]) => Promise<void>
   markAllEpisodesWatched: (showId: string, seasons: Season[]) => Promise<void>
   syncShowStatusFromProgress: (showId: string, seasons: Season[]) => Promise<void>
 }
@@ -265,6 +267,22 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     async markSeasonWatched(showId, season) {
       const timestamp = now()
       const items: EpisodeProgress[] = season.episodes.map((ep) => ({
+        id: episodeProgressId(showId, ep.seasonNumber, ep.episodeNumber),
+        showId,
+        seasonNumber: ep.seasonNumber,
+        episodeNumber: ep.episodeNumber,
+        watched: true,
+        watchedAt: timestamp,
+        runtimeMinutes: ep.runtime ?? undefined,
+      }))
+      putProgress(items)
+      await persist(storage.putEpisodeProgressBatch(items), reload)
+    },
+
+    async markEpisodesWatched(showId, episodes) {
+      if (episodes.length === 0) return
+      const timestamp = now()
+      const items: EpisodeProgress[] = episodes.map((ep) => ({
         id: episodeProgressId(showId, ep.seasonNumber, ep.episodeNumber),
         showId,
         seasonNumber: ep.seasonNumber,

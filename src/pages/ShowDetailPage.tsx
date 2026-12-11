@@ -10,7 +10,11 @@ import { getNextEpisode, getShowCompletion, getSeasonCompletion } from '@/utils/
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
-import { Button, ConfirmDialog, ErrorState, ProgressBar, Select } from '@/components/ui'
+import { Button, ConfirmDialog, ErrorState, ProgressBar } from '@/components/ui'
+import { toast } from '@/store/toastStore'
+import { episodeProgressId } from '@/utils/id'
+import { cn } from '@/utils/cn'
+import type { Episode } from '@/types/media'
 import { DetailHero } from '@/components/media/DetailHero'
 import { DetailSkeleton } from '@/components/media/DetailSkeleton'
 import { CastRail } from '@/components/media/CastRail'
@@ -107,6 +111,21 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
   const metaLine = [detail.year, detail.network, TV_STATUS_LABEL[detail.status], `${detail.numberOfSeasons} sezon`]
     .filter(Boolean)
     .join(' · ')
+  const nextEpisode = getNextEpisode(detail.seasons, episodeProgress)
+  const markUpTo = (target: Episode) => {
+    const today = new Date()
+    const watchedIds = new Set(episodeProgress.filter((p) => p.watched).map((p) => p.id))
+    const toMark = detail.seasons
+      .flatMap((s) => s.episodes)
+      .filter(
+        (e) =>
+          (e.seasonNumber < target.seasonNumber || (e.seasonNumber === target.seasonNumber && e.episodeNumber <= target.episodeNumber)) &&
+          !(e.airDate && new Date(e.airDate) > today) &&
+          !watchedIds.has(episodeProgressId(mediaId, e.seasonNumber, e.episodeNumber)),
+      )
+    void useLibraryStore.getState().markEpisodesWatched(mediaId, toMark)
+    toast({ title: `${toMark.length} bölüm izlendi olarak işaretlendi`, description: `${detail.title} · S${target.seasonNumber} E${target.episodeNumber}'e kadar`, variant: 'success' })
+  }
   const highlightedEpisodeId = continueParam ? `${mediaId}-${continueParam}` : undefined
 
   return (
@@ -166,19 +185,44 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-text">Bölümler</h2>
-          {detail.seasons.length > 1 && (
-            <Select
-              value={String(season?.seasonNumber ?? 1)}
-              onValueChange={(v) => {
-                setSelectedSeason(Number(v))
-                if (continueParam) setSearchParams({}, { replace: true })
-              }}
-              options={detail.seasons.map((s) => ({ value: String(s.seasonNumber), label: s.name }))}
-              size="sm"
-            />
-          )}
+          <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">Bölümler</h2>
         </div>
+        {detail.seasons.length > 1 && (
+          <div role="tablist" aria-label="Sezonlar" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+            {detail.seasons.map((s) => {
+              const c = getSeasonCompletion(s, episodeProgress)
+              const active = s.seasonNumber === season?.seasonNumber
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setSelectedSeason(s.seasonNumber)
+                    if (continueParam) setSearchParams({}, { replace: true })
+                  }}
+                  className={cn(
+                    'relative flex shrink-0 items-center gap-2 overflow-hidden rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                    active ? 'border-accent/60 bg-accent/15 text-accent' : 'border-border text-text-muted hover:text-text',
+                  )}
+                >
+                  {s.name}
+                  {c.percent >= 100 ? (
+                    <Check className="h-3.5 w-3.5 text-success" strokeWidth={3} />
+                  ) : c.watchedCount > 0 ? (
+                    <span className="font-mono text-[10px] opacity-80">%{c.percent}</span>
+                  ) : null}
+                  {c.percent > 0 && c.percent < 100 && (
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-accent/30">
+                      <span className="block h-full bg-accent" style={{ width: `${c.percent}%` }} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {season && (
           <>
@@ -205,12 +249,14 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
               </div>
             )}
 
-            <div className="flex flex-col divide-y divide-border">
+            <div className="flex flex-col gap-1">
               {season.episodes.map((episode) => (
                 <EpisodeRow
                   key={episode.id}
                   episode={episode}
                   highlighted={episode.id === highlightedEpisodeId}
+                  isNext={nextEpisode?.id === episode.id}
+                  onWatchedUpToHere={() => markUpTo(episode)}
                   rowRef={episode.id === highlightedEpisodeId ? (el) => (highlightRef.current = el) : undefined}
                 />
               ))}

@@ -95,8 +95,13 @@
   --chart-series-2: #2a78d6;
 }
 
-* {
-  border-color: var(--color-border);
+/* In the base layer so utilities like border-transparent still win. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
 }
 
 body {
