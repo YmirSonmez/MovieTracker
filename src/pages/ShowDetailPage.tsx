@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { Bookmark, Check, Heart, ListPlus, Trash2, X } from 'lucide-react'
+import { Bookmark, Check, CheckCheck, Heart, ListPlus, Play, Trash2, X } from 'lucide-react'
 import { isLiveDataConfigured, queries, useQuery } from '@/services'
 import { getAllSummaries } from '@/data/catalog'
 import { toSummary } from '@/utils/media'
@@ -50,6 +50,7 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
   const [selectedSeason, setSelectedSeason] = useState<number | null>(null)
   const [listDialogOpen, setListDialogOpen] = useState(false)
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false)
+  const [markAllOpen, setMarkAllOpen] = useState(false)
   const highlightRef = useRef<HTMLDivElement | null>(null)
 
   const episodeProgress = useLibraryStore((s) => s.episodeProgress)
@@ -126,6 +127,19 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
     void useLibraryStore.getState().markEpisodesWatched(mediaId, toMark)
     toast({ title: `${toMark.length} bölüm izlendi olarak işaretlendi`, description: `${detail.title} · S${target.seasonNumber} E${target.episodeNumber}'e kadar`, variant: 'success' })
   }
+  const nextAired = nextEpisode && !(nextEpisode.airDate && new Date(nextEpisode.airDate) > new Date()) ? nextEpisode : null
+  const markNext = () => {
+    if (!nextAired) return
+    const { seasonNumber, episodeNumber } = nextAired
+    void useLibraryStore.getState().markEpisodeWatched(mediaId, seasonNumber, episodeNumber, undefined, nextAired.runtime ?? undefined)
+    if (selectedSeason !== seasonNumber) setSelectedSeason(seasonNumber)
+    toast({
+      title: `S${seasonNumber} B${episodeNumber} izlendi`,
+      description: nextAired.name ? `${detail.title} · ${nextAired.name}` : detail.title,
+      variant: 'success',
+      action: { label: 'Geri al', onClick: () => useLibraryStore.getState().markEpisodeUnwatched(mediaId, seasonNumber, episodeNumber) },
+    })
+  }
   const highlightedEpisodeId = continueParam ? `${mediaId}-${continueParam}` : undefined
 
   return (
@@ -140,15 +154,21 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
         voteAverage={detail.voteAverage}
         actions={
           <>
-            <Button
-              variant="primary"
-              onClick={async () => {
-                await useLibraryStore.getState().markAllEpisodesWatched(mediaId, detail.seasons)
-                setSearchParams({}, { replace: true })
-              }}
-            >
-              <Check className="h-4 w-4" /> Tümünü İzledim Olarak İşaretle
-            </Button>
+            {nextAired ? (
+              <Button variant="primary" onClick={markNext} title={nextAired.name || undefined}>
+                <Play className="h-4 w-4" fill="currentColor" />
+                {overall.watchedCount === 0 ? 'İlk bölümü izledim' : `S${nextAired.seasonNumber} B${nextAired.episodeNumber} izledim`}
+              </Button>
+            ) : overall.totalCount > 0 && overall.watchedCount === overall.totalCount ? (
+              <Button variant="secondary" disabled>
+                <CheckCheck className="h-4 w-4" /> Hepsi izlendi
+              </Button>
+            ) : null}
+            {overall.watchedCount < overall.totalCount && (
+              <Button variant="outline" onClick={() => setMarkAllOpen(true)}>
+                <Check className="h-4 w-4" /> Tümünü izledim
+              </Button>
+            )}
             <Button
               variant={isWatchlisted ? 'secondary' : 'outline'}
               onClick={() => (isWatchlisted ? removeFromWatchlist(toSummary(detail)) : addToWatchlist(toSummary(detail)))}
@@ -281,6 +301,18 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
       )}
 
       <AddToListDialog open={listDialogOpen} onOpenChange={setListDialogOpen} mediaId={mediaId} mediaTitle={detail.title} />
+      <ConfirmDialog
+        open={markAllOpen}
+        onOpenChange={setMarkAllOpen}
+        title="Tüm bölümler izlendi olarak işaretlensin mi?"
+        confirmLabel="Hepsini işaretle"
+        destructive={false}
+        description={`"${detail.title}" dizisinin ${overall.totalCount - overall.watchedCount} izlenmemiş bölümü işaretlenecek.`}
+        onConfirm={async () => {
+          await useLibraryStore.getState().markAllEpisodesWatched(mediaId, detail.seasons)
+          setSearchParams({}, { replace: true })
+        }}
+      />
       <ConfirmDialog
         open={removeConfirmOpen}
         onOpenChange={setRemoveConfirmOpen}
