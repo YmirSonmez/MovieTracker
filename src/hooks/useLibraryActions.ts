@@ -2,6 +2,8 @@ import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useProfileStore } from '@/store/profileStore'
 import { toast } from '@/store/toastStore'
+import { useRatingsStore } from '@/store/ratingsStore'
+import { useRatePromptStore } from '@/store/ratePromptStore'
 import type { MediaSummary } from '@/types/media'
 
 /**
@@ -57,6 +59,9 @@ export function useLibraryActions() {
     // markUnwatched can only restore "not in library" or "on the watchlist".
     const canUndo = !before.watchRecords.some((r) => r.mediaId === summary.id) && (prevStatus === undefined || prevStatus === 'planned')
     void useLibraryStore.getState().markWatched(summary.id, summary.mediaType, undefined, summary.runtimeMinutes)
+    if (canUndo && (useProfileStore.getState().settings.askRatingAfterWatch ?? true) && !useRatingsStore.getState().ratings[summary.id]) {
+      useRatePromptStore.getState().ask(summary)
+    }
     // Watched titles leave Discover and recommendations right away, so a
     // mis-tap needs a one-tap way back.
     toast({
@@ -69,6 +74,7 @@ export function useLibraryActions() {
             label: 'Geri al',
             onClick: async () => {
               const store = useLibraryStore.getState()
+              if (useRatePromptStore.getState().pending?.id === summary.id) useRatePromptStore.getState().dismiss()
               await store.markUnwatched(summary.id)
               if (prevEntry?.status === 'planned') {
                 await store.addToWatchlist(summary.id, summary.mediaType, prevEntry.watchlistPriority, prevEntry.watchlistNote)

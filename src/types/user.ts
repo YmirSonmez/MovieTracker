@@ -28,6 +28,8 @@ export interface UserSettings {
   hideWatchedInDiscover?: boolean
   /** Also keep watchlist titles out of those places. */
   hideWatchlistInDiscover?: boolean
+  /** Ask for a star rating right after a title is first marked watched. */
+  askRatingAfterWatch?: boolean
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   confirmBeforeMarkingWatched: false,
   hideWatchedInDiscover: true,
   hideWatchlistInDiscover: false,
+  askRatingAfterWatch: true,
 }
 
 /**

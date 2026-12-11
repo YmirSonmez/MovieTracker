@@ -106,6 +106,11 @@ export function SettingsPage() {
           description="Yanlışlıkla işaretlemeyi önler"
           control={<Switch checked={settings.confirmBeforeMarkingWatched} onCheckedChange={(v) => updateSettings({ confirmBeforeMarkingWatched: v })} />}
         />
+        <SettingsRow
+          title="İzledikten sonra puan sor"
+          description="Bir yapımı izlendi işaretleyince hızlıca yıldız vermeni ister"
+          control={<Switch checked={settings.askRatingAfterWatch ?? true} onCheckedChange={(v) => updateSettings({ askRatingAfterWatch: v })} />}
+        />
       </SettingsSection>
 
       <SettingsSection title="Veri">

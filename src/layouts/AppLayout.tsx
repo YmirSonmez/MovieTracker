@@ -8,6 +8,7 @@ import { CommandPalette } from '@/components/CommandPalette'
 import { Toaster } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { BackToTop } from '@/components/nav/BackToTop'
+import { RatePrompt } from '@/components/rating/RatePrompt'
 import { WhatToWatchDialog } from '@/components/picker/WhatToWatchDialog'
 import { bootStores } from '@/store/init'
 import { useProfileStore } from '@/store/profileStore'
@@ -111,6 +112,7 @@ export function AppLayout() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <WhatToWatchDialog />
       <BackToTop />
+      <RatePrompt />
       <Toaster />
     </div>
   )

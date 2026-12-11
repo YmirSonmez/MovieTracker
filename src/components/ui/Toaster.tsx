@@ -62,7 +62,7 @@ export function Toaster() {
         )
       })}
       <RadixToast.Viewport
-        className="fixed bottom-4 right-4 flex w-[min(92vw,24rem)] flex-col gap-3 outline-none"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-[4vw] flex w-[min(92vw,24rem)] flex-col gap-3 outline-none lg:bottom-4 lg:right-4"
         style={{ zIndex: Z_INDEX.toast }}
       />
     </RadixToast.Provider>
