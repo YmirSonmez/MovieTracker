@@ -17,6 +17,7 @@ import { MediaRail } from '@/components/media/MediaRail'
 import { RatingReviewCard } from '@/components/media/RatingReviewCard'
 import { AddToListDialog } from '@/components/media/AddToListDialog'
 import { ShareButton } from '@/components/media/ShareButton'
+import { TrailerButton } from '@/components/media/TrailerButton'
 import { WhereToWatch } from '@/components/media/WhereToWatch'
 
 export function MovieDetailPage() {
@@ -101,6 +102,7 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
               <Bookmark className="h-4 w-4" fill={isWatchlisted ? 'currentColor' : 'none'} />
               {isWatchlisted ? 'İzleme Listesinde' : 'İzleme Listesine Ekle'}
             </Button>
+            <TrailerButton youtubeKey={detail.trailerKey} title={detail.title} />
             <div className="flex items-center">
               <Button variant="ghost" size="icon" aria-label="Favorile" onClick={() => toggleFavorite(toSummary(detail))}>
                 <Heart className="h-4 w-4" fill={entry?.isFavorite ? 'currentColor' : 'none'} />
@@ -127,7 +129,7 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
 
       <RatingReviewCard mediaId={mediaId} mediaType="movie" />
 
-      <CastRail cast={detail.cast} />
+      <CastRail cast={detail.cast} crew={detail.director ? [detail.director, ...detail.crew] : detail.crew} />
 
       {detail.productionCountries.length > 0 && (
         <p className="text-sm text-text-subtle">Yapım: {detail.productionCountries.join(', ')}</p>

@@ -25,6 +25,23 @@ export interface Person {
   knownForDepartment?: string
 }
 
+/** One title in a person's filmography, with what they did on it. */
+export interface PersonCredit {
+  media: MediaSummary
+  /** Character played, or crew job ("Yönetmen"). */
+  role: string
+  kind: 'cast' | 'crew'
+  popularity: number
+}
+
+export interface PersonDetail extends Person {
+  biography: string
+  birthday: string | null
+  deathday: string | null
+  placeOfBirth: string | null
+  credits: PersonCredit[]
+}
+
 export interface CastMember extends Person {
   character: string
   order: number
@@ -103,6 +120,8 @@ export interface MovieDetail extends MediaSummary {
   similar: MediaSummary[]
   recommendations: MediaSummary[]
   productionCountries: string[]
+  /** YouTube key of the best trailer, when TMDB has one. */
+  trailerKey?: string
   /** Optional: absent in the demo catalog and in details cached before it existed. */
   watchProviders?: WatchProviders
 }
@@ -124,6 +143,7 @@ export interface TVShowDetail extends MediaSummary {
   similar: MediaSummary[]
   recommendations: MediaSummary[]
   watchProviders?: WatchProviders
+  trailerKey?: string
 }
 
 export type MediaDetail = MovieDetail | TVShowDetail

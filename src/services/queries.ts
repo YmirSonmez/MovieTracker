@@ -2,9 +2,10 @@ import { isLiveDataConfigured } from '@/api/tmdb/client'
 import { movieService } from './movieService'
 import { tvService } from './tvService'
 import { searchService } from './searchService'
+import { peopleService } from './peopleService'
 import type { QueryDef } from './queryCache'
 import type { MultiSearchResults } from './types'
-import type { DiscoverParams, MediaSummary, MovieDetail, TVShowDetail } from '@/types/media'
+import type { DiscoverParams, MediaSummary, MovieDetail, PersonDetail, TVShowDetail } from '@/types/media'
 
 /**
  * Every cached catalog read, defined once - the page that shows it and the
@@ -46,6 +47,7 @@ const tvLists: Record<TVListKind, (page: number) => Promise<MediaSummary[]>> = {
 
 export const queries = {
   movieDetail: (id: string): QueryDef<MovieDetail | null> => def(`movie:${id}`, () => movieService.getDetail(id), 30 * MINUTE),
+  personDetail: (id: string): QueryDef<PersonDetail | null> => def(`person:${id}`, () => peopleService.getPersonDetail(id), 60 * MINUTE),
   showDetail: (id: string): QueryDef<TVShowDetail | null> => def(`tv:${id}`, () => tvService.getDetail(id), 30 * MINUTE),
   movieList: (kind: MovieListKind, page = 1): QueryDef<MediaSummary[]> =>
     def(`movies:${kind}:${page}`, () => movieLists[kind](page), 15 * MINUTE),

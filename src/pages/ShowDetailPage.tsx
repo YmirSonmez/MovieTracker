@@ -18,6 +18,7 @@ import { MediaRail } from '@/components/media/MediaRail'
 import { RatingReviewCard } from '@/components/media/RatingReviewCard'
 import { AddToListDialog } from '@/components/media/AddToListDialog'
 import { ShareButton } from '@/components/media/ShareButton'
+import { TrailerButton } from '@/components/media/TrailerButton'
 import { WhereToWatch } from '@/components/media/WhereToWatch'
 import { EpisodeRow } from '@/components/media/EpisodeRow'
 
@@ -136,6 +137,7 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
               <Bookmark className="h-4 w-4" fill={isWatchlisted ? 'currentColor' : 'none'} />
               {isWatchlisted ? 'İzleme Listesinde' : 'İzleme Listesine Ekle'}
             </Button>
+            <TrailerButton youtubeKey={detail.trailerKey} title={detail.title} />
             <div className="flex items-center">
               <Button variant="ghost" size="icon" aria-label="Favorile" onClick={() => toggleFavorite(toSummary(detail))}>
                 <Heart className="h-4 w-4" fill={entry?.isFavorite ? 'currentColor' : 'none'} />
@@ -217,7 +219,7 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
         )}
       </section>
 
-      <CastRail cast={detail.cast} />
+      <CastRail cast={detail.cast} crew={detail.crew} />
 
       <MediaRail title="Benzer Diziler" items={similar} />
       <MediaRail title="Önerilen Diziler" items={recommended} />

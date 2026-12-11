@@ -49,7 +49,8 @@ export async function fetchDiscoverTV(params: DiscoverParams, page = 1): Promise
 export async function fetchTVDetail(mediaId: string): Promise<TVShowDetail> {
   const id = extractId(mediaId)
   const raw = await tmdbFetch<TMDBTVDetail>(`/tv/${id}`, {
-    append_to_response: 'credits,similar,recommendations,watch/providers',
+    append_to_response: 'credits,similar,recommendations,watch/providers,videos',
+    include_video_language: 'tr,en,null',
   })
 
   const seasons: Season[] = await Promise.all(

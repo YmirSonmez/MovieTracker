@@ -13,6 +13,7 @@ export const ROUTES = {
   search: '/search',
   movieDetail: (id: string) => `/movie/${id}`,
   showDetail: (id: string) => `/tv/${id}`,
+  person: (id: string) => `/person/${id}`,
   favorites: '/favorites',
   profile: '/profile',
   settings: '/settings',
@@ -24,5 +25,6 @@ export const ROUTE_PATTERNS = {
   listDetail: '/lists/:listId',
   movieDetail: '/movie/:mediaId',
   showDetail: '/tv/:mediaId',
+  person: '/person/:personId',
   catalogList: '/discover/:mediaType/:category',
 } as const

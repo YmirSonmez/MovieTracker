@@ -37,6 +37,46 @@ export interface TMDBWatchProviders {
   results?: Record<string, { link?: string; flatrate?: TMDBProvider[]; rent?: TMDBProvider[]; buy?: TMDBProvider[]; ads?: TMDBProvider[]; free?: TMDBProvider[] }>
 }
 
+export interface TMDBVideo {
+  key: string
+  site: string
+  type: string
+  official?: boolean
+  iso_639_1?: string
+}
+
+export interface TMDBPersonCredit {
+  id: number
+  media_type: 'movie' | 'tv'
+  title?: string
+  name?: string
+  original_title?: string
+  original_name?: string
+  overview: string
+  poster_path: string | null
+  backdrop_path: string | null
+  release_date?: string | null
+  first_air_date?: string | null
+  vote_average: number
+  vote_count?: number
+  genre_ids?: number[]
+  popularity?: number
+  character?: string
+  job?: string
+}
+
+export interface TMDBPersonDetail {
+  id: number
+  name: string
+  biography: string
+  birthday: string | null
+  deathday: string | null
+  place_of_birth: string | null
+  profile_path: string | null
+  known_for_department?: string
+  combined_credits?: { cast: TMDBPersonCredit[]; crew: TMDBPersonCredit[] }
+}
+
 export interface TMDBMovieDetail extends TMDBMovieSummary {
   runtime: number | null
   genres: TMDBGenre[]
@@ -45,6 +85,7 @@ export interface TMDBMovieDetail extends TMDBMovieSummary {
   similar?: TMDBPaginated<TMDBMovieSummary>
   recommendations?: TMDBPaginated<TMDBMovieSummary>
   'watch/providers'?: TMDBWatchProviders
+  videos?: { results: TMDBVideo[] }
 }
 
 export interface TMDBTVSummary {
@@ -71,6 +112,7 @@ export interface TMDBTVDetail extends TMDBTVSummary {
   similar?: TMDBPaginated<TMDBTVSummary>
   recommendations?: TMDBPaginated<TMDBTVSummary>
   'watch/providers'?: TMDBWatchProviders
+  videos?: { results: TMDBVideo[] }
 }
 
 export interface TMDBSeasonSummary {

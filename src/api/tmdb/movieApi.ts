@@ -55,7 +55,8 @@ export async function fetchDiscoverMovies(params: DiscoverParams, page = 1): Pro
 
 export async function fetchMovieDetail(mediaId: string): Promise<MovieDetail> {
   const raw = await tmdbFetch<TMDBMovieDetail>(`/movie/${extractId(mediaId)}`, {
-    append_to_response: 'credits,similar,recommendations,watch/providers',
+    append_to_response: 'credits,similar,recommendations,watch/providers,videos',
+    include_video_language: 'tr,en,null',
   })
   return mapMovieDetail(raw)
 }

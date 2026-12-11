@@ -6,10 +6,13 @@ import type {
   TMDBEpisode,
   TMDBMovieDetail,
   TMDBMovieSummary,
+  TMDBPersonCredit,
+  TMDBPersonDetail,
   TMDBProvider,
   TMDBSeasonDetail,
   TMDBTVDetail,
   TMDBTVSummary,
+  TMDBVideo,
   TMDBWatchProviders,
 } from './types'
 import type {
@@ -18,6 +21,8 @@ import type {
   Episode,
   MediaSummary,
   MovieDetail,
+  PersonCredit,
+  PersonDetail,
   Season,
   TVShowDetail,
   TVStatus,
@@ -108,6 +113,54 @@ export function mapMovieDetail(raw: TMDBMovieDetail): MovieDetail {
     recommendations: (raw.recommendations?.results ?? []).map(mapMovieSummary),
     productionCountries: (raw.production_countries ?? []).map((c) => c.name),
     watchProviders: mapWatchProviders(raw['watch/providers']),
+    trailerKey: pickTrailer(raw.videos?.results),
+  }
+}
+
+/** A YouTube trailer, preferring Turkish, then official, then any teaser. */
+export function pickTrailer(videos: TMDBVideo[] | undefined): string | undefined {
+  const youtube = (videos ?? []).filter((v) => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'))
+  const score = (v: TMDBVideo) => (v.iso_639_1 === 'tr' ? 4 : 0) + (v.type === 'Trailer' ? 2 : 0) + (v.official ? 1 : 0)
+  return youtube.sort((a, b) => score(b) - score(a))[0]?.key
+}
+
+const JOB_TR: Record<string, string> = {
+  Director: 'Yönetmen',
+  Screenplay: 'Senarist',
+  Writer: 'Yazar',
+  Producer: 'Yapımcı',
+  'Executive Producer': 'Yürütücü yapımcı',
+  'Original Music Composer': 'Besteci',
+  'Director of Photography': 'Görüntü yönetmeni',
+  Creator: 'Yaratıcı',
+  Novel: 'Roman',
+  Editor: 'Kurgu',
+}
+
+export function mapPersonDetail(raw: TMDBPersonDetail): PersonDetail {
+  const credits: PersonCredit[] = []
+  const toMedia = (c: TMDBPersonCredit): MediaSummary =>
+    c.media_type === 'movie'
+      ? mapMovieSummary({ ...c, title: c.title ?? c.name ?? '', release_date: c.release_date ?? null })
+      : mapTVSummary({ ...c, name: c.name ?? c.title ?? '', first_air_date: c.first_air_date ?? null })
+  for (const c of raw.combined_credits?.cast ?? []) {
+    if (c.media_type !== 'movie' && c.media_type !== 'tv') continue
+    credits.push({ media: toMedia(c), role: c.character ?? '', kind: 'cast', popularity: (c.popularity ?? 0) + (c.vote_count ?? 0) / 500 })
+  }
+  for (const c of raw.combined_credits?.crew ?? []) {
+    if (c.media_type !== 'movie' && c.media_type !== 'tv') continue
+    credits.push({ media: toMedia(c), role: JOB_TR[c.job ?? ''] ?? c.job ?? '', kind: 'crew', popularity: (c.popularity ?? 0) + (c.vote_count ?? 0) / 500 })
+  }
+  return {
+    id: `person-${raw.id}`,
+    name: raw.name,
+    profilePath: tmdbImageUrl(raw.profile_path, 'w342'),
+    knownForDepartment: raw.known_for_department,
+    biography: raw.biography,
+    birthday: raw.birthday,
+    deathday: raw.deathday,
+    placeOfBirth: raw.place_of_birth,
+    credits,
   }
 }
 
@@ -186,5 +239,6 @@ export function mapTVDetail(raw: TMDBTVDetail, seasons: Season[]): TVShowDetail 
     similar: (raw.similar?.results ?? []).map(mapTVSummary),
     recommendations: (raw.recommendations?.results ?? []).map(mapTVSummary),
     watchProviders: mapWatchProviders(raw['watch/providers']),
+    trailerKey: pickTrailer(raw.videos?.results),
   }
 }

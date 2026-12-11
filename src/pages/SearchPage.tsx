@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ROUTES } from '@/utils/routes'
 import { Clock, Search, Trash2, X } from 'lucide-react'
 import { queries, useQuery } from '@/services'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -139,10 +140,14 @@ export function SearchPage() {
               <h2 className="text-lg font-semibold text-text">Kişiler</h2>
               <div className="flex flex-wrap gap-4">
                 {results.people.map((person) => (
-                  <div key={person.id} className="flex w-20 flex-col items-center gap-2 text-center">
+                  <Link
+                    key={person.id}
+                    to={ROUTES.person(person.id)}
+                    className="group flex w-24 flex-col items-center gap-2 rounded-md p-1 text-center transition-colors hover:bg-surface-2/60"
+                  >
                     <Avatar name={person.name} imageUrl={person.profilePath} size="lg" />
-                    <p className="truncate text-xs text-text-muted">{person.name}</p>
-                  </div>
+                    <p className="w-full truncate text-xs text-text-muted group-hover:text-accent">{person.name}</p>
+                  </Link>
                 ))}
               </div>
             </section>

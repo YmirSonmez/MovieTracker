@@ -1,4 +1,4 @@
-import type { DiscoverParams, MediaSummary, MovieDetail, Person, TVShowDetail } from '@/types/media'
+import type { DiscoverParams, MediaSummary, MovieDetail, Person, PersonDetail, TVShowDetail } from '@/types/media'
 
 export interface MovieService {
   getPopular(page?: number): Promise<MediaSummary[]>
@@ -30,5 +30,5 @@ export interface SearchService {
 }
 
 export interface PeopleService {
-  getPersonDetail(personId: string): Promise<Person | null>
+  getPersonDetail(personId: string): Promise<PersonDetail | null>
 }
