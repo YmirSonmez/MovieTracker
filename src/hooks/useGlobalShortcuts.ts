@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/utils/routes'
+import { openPicker } from '@/store/pickerStore'
 
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false
@@ -13,6 +14,7 @@ const DIRECT_NAV_KEYS: Record<string, string> = {
   l: ROUTES.library,
   d: ROUTES.discover,
   s: ROUTES.statistics,
+  t: ROUTES.calendar,
 }
 
 /** App-wide keyboard shortcuts (spec section 35/34): Cmd/Ctrl+K and "/" open
@@ -34,6 +36,11 @@ export function useGlobalShortcuts(openCommandPalette: () => void) {
       if (e.key === '/') {
         e.preventDefault()
         openCommandPalette()
+        return
+      }
+      if (e.key.toLowerCase() === 'n') {
+        e.preventDefault()
+        openPicker()
         return
       }
       const path = DIRECT_NAV_KEYS[e.key.toLowerCase()]

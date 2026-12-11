@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/layouts/AppLayout'
 import { LoginPage } from '@/pages/LoginPage'
@@ -25,8 +25,7 @@ const ProfilePage = lazyPage(() => import('@/pages/ProfilePage').then((m) => m.P
 const SettingsPage = lazyPage(() => import('@/pages/SettingsPage').then((m) => m.SettingsPage))
 const DataManagementPage = lazyPage(() => import('@/pages/DataManagementPage').then((m) => m.DataManagementPage))
 const CatalogListPage = lazyPage(() => import('@/pages/CatalogListPage').then((m) => m.CatalogListPage))
-// Takes props (the placeholder text), so plain lazy() rather than lazyPage().
-const ComingSoonPage = lazy(() => import('@/pages/ComingSoonPage').then((m) => ({ default: m.ComingSoonPage })))
+const CalendarPage = lazyPage(() => import('@/pages/CalendarPage').then((m) => m.CalendarPage))
 const NotFoundPage = lazyPage(() => import('@/pages/NotFoundPage').then((m) => m.NotFoundPage))
 
 function PageFallback() {
@@ -53,12 +52,7 @@ export default function App() {
           <Route path={ROUTES.tvShows} element={withSuspense(<TVShowsPage />)} />
           <Route path={ROUTES.library} element={withSuspense(<LibraryPage />)} />
           <Route path={ROUTES.watchlist} element={withSuspense(<WatchlistPage />)} />
-          <Route
-            path="/calendar"
-            element={withSuspense(
-              <ComingSoonPage title="Takvim" description="Yaklaşan ve geçmiş bölüm yayın takvimi yakında burada." />,
-            )}
-          />
+          <Route path={ROUTES.calendar} element={withSuspense(<CalendarPage />)} />
           <Route path={ROUTES.statistics} element={withSuspense(<StatisticsPage />)} />
           <Route path={ROUTES.lists} element={withSuspense(<ListsPage />)} />
           <Route path={ROUTE_PATTERNS.listDetail} element={withSuspense(<ListDetailPage />)} />

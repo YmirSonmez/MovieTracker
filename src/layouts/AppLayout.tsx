@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from '@/components/nav/TopBar'
 import { Sidebar } from '@/components/nav/Sidebar'
 import { BottomNav } from '@/components/nav/BottomNav'
 import { BootSplash } from '@/components/nav/BootSplash'
 import { CommandPalette } from '@/components/CommandPalette'
 import { Toaster } from '@/components/ui'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { BackToTop } from '@/components/nav/BackToTop'
+import { WhatToWatchDialog } from '@/components/picker/WhatToWatchDialog'
 import { bootStores } from '@/store/init'
 import { useProfileStore } from '@/store/profileStore'
 import { useSyncStore } from '@/store/syncStore'
@@ -28,6 +31,7 @@ export function AppLayout() {
   const [fetchingAccount, setFetchingAccount] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const theme = useProfileStore((s) => s.settings.theme)
+  const { pathname } = useLocation()
   // The only gate: is this device linked to an account at all? An expired
   // token never locks anyone out - local data stays usable and sync
   // catches up once the session is renewed.
@@ -96,11 +100,17 @@ export function AppLayout() {
           <Sidebar />
         </div>
         <main className="min-w-0 flex-1 pb-6">
-          <Outlet />
+          <ErrorBoundary key={pathname}>
+            <div key={pathname} className="page-enter">
+              <Outlet />
+            </div>
+          </ErrorBoundary>
         </main>
       </div>
       <BottomNav />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <WhatToWatchDialog />
+      <BackToTop />
       <Toaster />
     </div>
   )

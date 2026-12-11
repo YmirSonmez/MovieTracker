@@ -16,6 +16,8 @@ import { CastRail } from '@/components/media/CastRail'
 import { MediaRail } from '@/components/media/MediaRail'
 import { RatingReviewCard } from '@/components/media/RatingReviewCard'
 import { AddToListDialog } from '@/components/media/AddToListDialog'
+import { ShareButton } from '@/components/media/ShareButton'
+import { WhereToWatch } from '@/components/media/WhereToWatch'
 
 export function MovieDetailPage() {
   const { mediaId = '' } = useParams()
@@ -99,12 +101,15 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
               <Bookmark className="h-4 w-4" fill={isWatchlisted ? 'currentColor' : 'none'} />
               {isWatchlisted ? 'İzleme Listesinde' : 'İzleme Listesine Ekle'}
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Favorile" onClick={() => toggleFavorite(toSummary(detail))}>
-              <Heart className="h-4 w-4" fill={entry?.isFavorite ? 'currentColor' : 'none'} />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Listeye ekle" onClick={() => setListDialogOpen(true)}>
-              <ListPlus className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center">
+              <Button variant="ghost" size="icon" aria-label="Favorile" onClick={() => toggleFavorite(toSummary(detail))}>
+                <Heart className="h-4 w-4" fill={entry?.isFavorite ? 'currentColor' : 'none'} />
+              </Button>
+              <Button variant="ghost" size="icon" aria-label="Listeye ekle" onClick={() => setListDialogOpen(true)}>
+                <ListPlus className="h-4 w-4" />
+              </Button>
+              <ShareButton title={detail.title} />
+            </div>
           </>
         }
         statusBadge={
@@ -117,6 +122,8 @@ function MovieDetail({ mediaId }: { mediaId: string }) {
       />
 
       <p className="max-w-3xl text-text-muted">{detail.overview}</p>
+
+      <WhereToWatch providers={detail.watchProviders} />
 
       <RatingReviewCard mediaId={mediaId} mediaType="movie" />
 

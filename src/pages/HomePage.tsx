@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Clapperboard, Compass, Film, Sparkles } from 'lucide-react'
+import { BarChart3, CalendarDays, Clapperboard, Compass, Dices, Film, Sparkles } from 'lucide-react'
+import { openPicker } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useRatingsStore } from '@/store/ratingsStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
@@ -202,11 +203,23 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-10 py-4 sm:py-6">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-text-subtle">{greeting()}</p>
-        <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
-          {profile.avatarEmoji} {profile.displayName}
-        </h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium text-text-subtle">{greeting()}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
+            {profile.avatarEmoji} {profile.displayName}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link to={ROUTES.calendar}>
+              <CalendarDays className="h-4 w-4" /> Takvim
+            </Link>
+          </Button>
+          <Button size="sm" onClick={openPicker}>
+            <Dices className="h-4 w-4" /> Ne izlesem?
+          </Button>
+        </div>
       </header>
 
       {recommended.length > 0 && <Spotlight items={recommended} eyebrow="Senin için seçtik" />}

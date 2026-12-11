@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Bookmark, Check, ChevronDown, ChevronUp, Pencil, X } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, ChevronUp, Dices, Pencil, X } from 'lucide-react'
+import { openPicker } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
@@ -139,11 +140,18 @@ export function WatchlistPage() {
 
   return (
     <div className="flex flex-col gap-6 py-6">
-      <div>
-        <h1 className="text-2xl font-bold text-text">İzleme Listesi</h1>
-        <p className="text-sm text-text-subtle">
-          {movieCount} film ve {showCount} dizi bekliyor
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">İzleme Listesi</h1>
+          <p className="text-sm text-text-subtle">
+            {movieCount} film ve {showCount} dizi bekliyor
+          </p>
+        </div>
+        {movieCount + showCount > 1 && (
+          <Button onClick={openPicker}>
+            <Dices className="h-4 w-4" /> Ne izlesem?
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

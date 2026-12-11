@@ -26,6 +26,17 @@ export interface TMDBMovieSummary {
   genre_ids?: number[]
 }
 
+export interface TMDBProvider {
+  provider_id: number
+  provider_name: string
+  logo_path: string | null
+  display_priority?: number
+}
+
+export interface TMDBWatchProviders {
+  results?: Record<string, { link?: string; flatrate?: TMDBProvider[]; rent?: TMDBProvider[]; buy?: TMDBProvider[]; ads?: TMDBProvider[]; free?: TMDBProvider[] }>
+}
+
 export interface TMDBMovieDetail extends TMDBMovieSummary {
   runtime: number | null
   genres: TMDBGenre[]
@@ -33,6 +44,7 @@ export interface TMDBMovieDetail extends TMDBMovieSummary {
   credits?: TMDBCredits
   similar?: TMDBPaginated<TMDBMovieSummary>
   recommendations?: TMDBPaginated<TMDBMovieSummary>
+  'watch/providers'?: TMDBWatchProviders
 }
 
 export interface TMDBTVSummary {
@@ -58,6 +70,7 @@ export interface TMDBTVDetail extends TMDBTVSummary {
   credits?: TMDBCredits
   similar?: TMDBPaginated<TMDBTVSummary>
   recommendations?: TMDBPaginated<TMDBTVSummary>
+  'watch/providers'?: TMDBWatchProviders
 }
 
 export interface TMDBSeasonSummary {

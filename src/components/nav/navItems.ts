@@ -15,7 +15,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { label: 'Diziler', path: ROUTES.tvShows, icon: Tv },
   { label: 'Kitaplığım', path: ROUTES.library, icon: LibraryIcon },
   { label: 'İzleme Listesi', path: ROUTES.watchlist, icon: Bookmark },
-  { label: 'Takvim', path: '/calendar', icon: Calendar, comingSoon: true },
+  { label: 'Takvim', path: ROUTES.calendar, icon: Calendar },
   { label: 'İstatistikler', path: ROUTES.statistics, icon: BarChart3 },
   { label: 'Listelerim', path: ROUTES.lists, icon: ListVideo },
 ]

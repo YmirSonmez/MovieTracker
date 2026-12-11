@@ -6,9 +6,11 @@ import type {
   TMDBEpisode,
   TMDBMovieDetail,
   TMDBMovieSummary,
+  TMDBProvider,
   TMDBSeasonDetail,
   TMDBTVDetail,
   TMDBTVSummary,
+  TMDBWatchProviders,
 } from './types'
 import type {
   CastMember,
@@ -19,6 +21,8 @@ import type {
   Season,
   TVShowDetail,
   TVStatus,
+  WatchProvider,
+  WatchProviders,
 } from '@/types/media'
 
 function yearFrom(dateStr: string | null | undefined): number | null {
@@ -103,6 +107,28 @@ export function mapMovieDetail(raw: TMDBMovieDetail): MovieDetail {
     similar: (raw.similar?.results ?? []).map(mapMovieSummary),
     recommendations: (raw.recommendations?.results ?? []).map(mapMovieSummary),
     productionCountries: (raw.production_countries ?? []).map((c) => c.name),
+    watchProviders: mapWatchProviders(raw['watch/providers']),
+  }
+}
+
+const PROVIDER_REGION = 'TR'
+
+function mapProviders(list: TMDBProvider[] | undefined): WatchProvider[] {
+  return [...(list ?? [])]
+    .sort((a, b) => (a.display_priority ?? 99) - (b.display_priority ?? 99))
+    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: tmdbImageUrl(p.logo_path, 'w92') }))
+}
+
+export function mapWatchProviders(raw: TMDBWatchProviders | undefined): WatchProviders | undefined {
+  const region = raw?.results?.[PROVIDER_REGION]
+  if (!region) return undefined
+  const stream = mapProviders([...(region.flatrate ?? []), ...(region.free ?? []), ...(region.ads ?? [])])
+  const seen = new Set<number>()
+  return {
+    link: region.link ?? null,
+    stream: stream.filter((p) => !seen.has(p.id) && seen.add(p.id)),
+    rent: mapProviders(region.rent),
+    buy: mapProviders(region.buy),
   }
 }
 
@@ -159,5 +185,6 @@ export function mapTVDetail(raw: TMDBTVDetail, seasons: Season[]): TVShowDetail 
     seasons,
     similar: (raw.similar?.results ?? []).map(mapTVSummary),
     recommendations: (raw.recommendations?.results ?? []).map(mapTVSummary),
+    watchProviders: mapWatchProviders(raw['watch/providers']),
   }
 }

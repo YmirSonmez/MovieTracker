@@ -77,6 +77,21 @@ export interface Season {
   episodes: Episode[]
 }
 
+export interface WatchProvider {
+  id: number
+  name: string
+  logoPath: string | null
+}
+
+/** Where a title can be watched in Turkey (TMDB, via JustWatch). */
+export interface WatchProviders {
+  /** JustWatch page for the title - the providers' own links aren't public. */
+  link: string | null
+  stream: WatchProvider[]
+  rent: WatchProvider[]
+  buy: WatchProvider[]
+}
+
 export interface MovieDetail extends MediaSummary {
   mediaType: 'movie'
   runtime: number | null
@@ -88,6 +103,8 @@ export interface MovieDetail extends MediaSummary {
   similar: MediaSummary[]
   recommendations: MediaSummary[]
   productionCountries: string[]
+  /** Optional: absent in the demo catalog and in details cached before it existed. */
+  watchProviders?: WatchProviders
 }
 
 export type TVStatus = 'returning' | 'ended' | 'canceled' | 'in_production' | 'planned' | 'unknown'
@@ -106,6 +123,7 @@ export interface TVShowDetail extends MediaSummary {
   seasons: Season[]
   similar: MediaSummary[]
   recommendations: MediaSummary[]
+  watchProviders?: WatchProviders
 }
 
 export type MediaDetail = MovieDetail | TVShowDetail

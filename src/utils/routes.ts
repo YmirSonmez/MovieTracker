@@ -7,6 +7,7 @@ export const ROUTES = {
   library: '/library',
   watchlist: '/watchlist',
   statistics: '/statistics',
+  calendar: '/calendar',
   lists: '/lists',
   listDetail: (id: string) => `/lists/${id}`,
   search: '/search',
