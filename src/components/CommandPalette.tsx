@@ -229,7 +229,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             <span className="flex items-center gap-1">
               <kbd className="rounded border border-border px-1 font-mono">↵</kbd> aç
             </span>
-            <span className="ml-auto">Kısayollar her yerde: N · D · L · W · T · S</span>
+            <span className="ml-auto">Tüm kısayollar için <kbd className="font-mono">?</kbd></span>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

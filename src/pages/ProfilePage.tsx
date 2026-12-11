@@ -98,7 +98,8 @@ export function ProfilePage() {
     <div className="flex flex-col gap-8 py-6">
       <Card className="relative flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:p-8 sm:text-left">
         {heroBackdrops.length > 0 && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-cols-3 overflow-hidden rounded-[inherit] opacity-25">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid overflow-hidden rounded-[inherit] opacity-25"
+            style={{ gridTemplateColumns: `repeat(${heroBackdrops.length}, minmax(0, 1fr))` }}>
             {heroBackdrops.map((b) => (
               <img key={b} src={b} alt="" className="h-full w-full object-cover" />
             ))}

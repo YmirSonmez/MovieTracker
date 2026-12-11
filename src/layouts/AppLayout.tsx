@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from '@/components/nav/TopBar'
 import { Sidebar } from '@/components/nav/Sidebar'
@@ -29,6 +29,7 @@ const FIRST_SYNC_WAIT_MS = 20_000
 // Overlays load on first use (and in the idle preload queue), keeping them
 // out of the boot bundle.
 const CommandPalette = lazyPage(() => import('@/components/CommandPalette').then((m) => m.CommandPalette))
+const ShortcutsDialog = lazyPage(() => import('@/components/nav/ShortcutsDialog').then((m) => m.ShortcutsDialog))
 const WhatToWatchDialog = lazyPage(() => import('@/components/picker/WhatToWatchDialog').then((m) => m.WhatToWatchDialog))
 
 export function AppLayout() {
@@ -96,7 +97,10 @@ export function AppLayout() {
     })
   }, [signedOut])
 
-  useGlobalShortcuts(() => setPaletteOpen(true))
+  const [helpOpen, setHelpOpen] = useState(false)
+  const openPalette = useCallback(() => setPaletteOpen(true), [])
+  const openHelp = useCallback(() => setHelpOpen(true), [])
+  useGlobalShortcuts(openPalette, openHelp)
   useScrollMemory(ready && !fetchingAccount)
 
   if (signedOut) return <Navigate to={ROUTES.login} replace />
@@ -122,6 +126,7 @@ export function AppLayout() {
       <Suspense fallback={null}>
         {paletteUsed && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
         {pickerUsed && <WhatToWatchDialog />}
+        {helpOpen && <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />}
       </Suspense>
       <BackToTop />
       <RatePrompt />

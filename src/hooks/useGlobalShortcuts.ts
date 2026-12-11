@@ -15,12 +15,14 @@ const DIRECT_NAV_KEYS: Record<string, string> = {
   d: ROUTES.discover,
   s: ROUTES.statistics,
   t: ROUTES.calendar,
+  h: ROUTES.home,
+  p: ROUTES.profile,
 }
 
 /** App-wide keyboard shortcuts (spec section 35/34): Cmd/Ctrl+K and "/" open
  * the command palette, single-letter shortcuts jump to a section - all
  * disabled while the user is typing anywhere, so they never eat real input. */
-export function useGlobalShortcuts(openCommandPalette: () => void) {
+export function useGlobalShortcuts(openCommandPalette: () => void, openHelp?: () => void) {
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -38,6 +40,11 @@ export function useGlobalShortcuts(openCommandPalette: () => void) {
         openCommandPalette()
         return
       }
+      if (e.key === '?' && openHelp) {
+        e.preventDefault()
+        openHelp()
+        return
+      }
       if (e.key.toLowerCase() === 'n') {
         e.preventDefault()
         openPicker()
@@ -51,5 +58,5 @@ export function useGlobalShortcuts(openCommandPalette: () => void) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [navigate, openCommandPalette])
+  }, [navigate, openCommandPalette, openHelp])
 }
