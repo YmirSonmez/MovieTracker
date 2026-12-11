@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { TopBar } from '@/components/nav/TopBar'
 import { Sidebar } from '@/components/nav/Sidebar'
 import { BottomNav } from '@/components/nav/BottomNav'
@@ -16,7 +16,7 @@ import { applyTheme, watchSystemTheme } from '@/utils/theme'
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { lazyPage, preloadPages } from '@/utils/lazyPage'
-import { usePickerStore } from '@/store/pickerStore'
+import { openPicker, usePickerStore } from '@/store/pickerStore'
 import { getAccessToken, getAccount, isGoogleConfigured } from '@/services/auth/google'
 import { hasSyncedBefore, reconnectGoogle, startSync, syncNow } from '@/services/sync/engine'
 import { warmQueryCache } from '@/services'
@@ -43,7 +43,7 @@ export function AppLayout() {
   if (paletteOpen && !paletteUsed) setPaletteUsed(true)
   if (pickerOpen && !pickerUsed) setPickerUsed(true)
   const theme = useProfileStore((s) => s.settings.theme)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   // The only gate: is this device linked to an account at all? An expired
   // token never locks anyone out - local data stays usable and sync
   // catches up once the session is renewed.
@@ -98,6 +98,13 @@ export function AppLayout() {
   }, [signedOut])
 
   const [helpOpen, setHelpOpen] = useState(false)
+  const navigate = useNavigate()
+  // Home-screen shortcut: #/?pick=1 opens "Ne izlesem?" once the app is up.
+  useEffect(() => {
+    if (!ready || !new URLSearchParams(search).has('pick')) return
+    openPicker()
+    navigate(ROUTES.home, { replace: true })
+  }, [ready, search, navigate])
   const openPalette = useCallback(() => setPaletteOpen(true), [])
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useGlobalShortcuts(openPalette, openHelp)

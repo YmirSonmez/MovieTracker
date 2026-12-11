@@ -35,6 +35,13 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Long-press the home-screen icon to jump straight in.
+        shortcuts: [
+          { name: 'Ne izlesem?', short_name: 'Ne izlesem?', url: './#/?pick=1', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'İzleme Listesi', short_name: 'Listem', url: './#/watchlist', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Keşfet', short_name: 'Keşfet', url: './#/discover', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Takvim', short_name: 'Takvim', url: './#/calendar', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
