@@ -64,6 +64,9 @@ export interface MediaSummary {
   backdropPath: string | null
   year: number | null
   voteAverage: number | null
+  /** How many votes voteAverage rests on - absent for older cached items
+   * and the offline catalog. */
+  voteCount?: number
   genreIds: number[]
   /** Movie runtime, or a show's average episode runtime - populated when
    * available so Library can sort by it without re-fetching detail. */

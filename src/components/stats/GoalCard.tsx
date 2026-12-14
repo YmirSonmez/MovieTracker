@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Pencil, Target, Trophy } from 'lucide-react'
+import { Check, Pencil, Plus, Target, Trophy, X } from 'lucide-react'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useProfileStore } from '@/store/profileStore'
 import { Card } from '@/components/ui'
@@ -31,23 +31,12 @@ function Ring({ percent }: { percent: number }) {
 /** A movies-per-year goal: a ring, the count so far and whether you're
  * ahead of or behind the pace the goal needs. */
 export function GoalCard({ className }: { className?: string }) {
-  const year = new Date().getFullYear()
-  const key = String(year)
-  const goal = useProfileStore((s) => s.profile.yearlyGoals?.[key])
-  const watchRecords = useLibraryStore((s) => s.watchRecords)
+  const { year, goal, count, save: saveGoal } = useMovieGoal()
   const [editing, setEditing] = useState(false)
   const [custom, setCustom] = useState('')
 
-  const count = useMemo(() => {
-    const ids = new Set<string>()
-    for (const r of watchRecords) if (r.mediaType === 'movie' && new Date(r.watchedAt).getFullYear() === year) ids.add(r.mediaId)
-    return ids.size
-  }, [watchRecords, year])
-
   function save(value: number) {
-    if (!Number.isFinite(value) || value < 1) return
-    const profile = useProfileStore.getState()
-    void profile.updateProfile({ yearlyGoals: { ...profile.profile.yearlyGoals, [key]: Math.round(value) } })
+    if (!saveGoal(value)) return
     setEditing(false)
     setCustom('')
   }
@@ -130,5 +119,119 @@ export function GoalCard({ className }: { className?: string }) {
         <Pencil className="h-3.5 w-3.5" />
       </button>
     </Card>
+  )
+}
+
+function useMovieGoal() {
+  const year = new Date().getFullYear()
+  const key = String(year)
+  const goal = useProfileStore((s) => s.profile.yearlyGoals?.[key])
+  const watchRecords = useLibraryStore((s) => s.watchRecords)
+  const count = useMemo(() => {
+    const ids = new Set<string>()
+    for (const r of watchRecords) if (r.mediaType === 'movie' && new Date(r.watchedAt).getFullYear() === year) ids.add(r.mediaId)
+    return ids.size
+  }, [watchRecords, year])
+  function save(value: number) {
+    if (!Number.isFinite(value) || value < 1) return false
+    const profile = useProfileStore.getState()
+    void profile.updateProfile({ yearlyGoals: { ...profile.profile.yearlyGoals, [key]: Math.round(Math.min(value, 1000)) } })
+    return true
+  }
+  return { year, goal, count, save }
+}
+
+/** The yearly goal as a hairline: a thin bar and a few faint words. Meant to
+ * sit quietly under the home greeting - the full card lives in Stats. */
+export function GoalLine({ className }: { className?: string }) {
+  const { year, goal, count, save } = useMovieGoal()
+  const [editing, setEditing] = useState(false)
+  const [custom, setCustom] = useState('')
+
+  if (editing) {
+    const pick = (n: number) => {
+      if (save(n)) {
+        setEditing(false)
+        setCustom('')
+      }
+    }
+    return (
+      <div className={cn('flex flex-wrap items-center gap-1.5 text-[11px] text-text-subtle', className)}>
+        <span className="mr-0.5">{year} hedefi:</span>
+        {PRESETS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => pick(n)}
+            className={cn(
+              'rounded-full px-2 py-0.5 font-mono transition-colors',
+              goal === n ? 'bg-accent/15 text-accent' : 'bg-surface-2/70 text-text-muted hover:text-text',
+            )}
+          >
+            {n}
+          </button>
+        ))}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            pick(Number(custom))
+          }}
+        >
+          <input
+            type="number"
+            min={1}
+            max={1000}
+            inputMode="numeric"
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            placeholder="özel"
+            aria-label="Özel hedef"
+            className="h-5 w-14 rounded-full bg-surface-2/70 px-2 font-mono text-[11px] text-text outline-none [appearance:textfield] focus-visible:ring-1 focus-visible:ring-accent/50 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          />
+        </form>
+        <button type="button" aria-label="Vazgeç" onClick={() => setEditing(false)} className="rounded-full p-0.5 hover:text-text">
+          <X className="h-3 w-3" />
+        </button>
+      </div>
+    )
+  }
+
+  if (!goal) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className={cn('flex w-fit items-center gap-1 text-[11px] text-text-subtle/70 transition-colors hover:text-text-muted', className)}
+      >
+        <Plus className="h-3 w-3" /> {year} için film hedefi koy
+      </button>
+    )
+  }
+
+  const start = new Date(year, 0, 1).getTime()
+  const end = new Date(year + 1, 0, 1).getTime()
+  const diff = Math.round(count - goal * ((Date.now() - start) / (end - start)))
+  const done = count >= goal
+  const note = done ? null : diff > 0 ? `planın ${diff} önünde` : diff === 0 ? 'tam planında' : `${-diff} geride`
+
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      title="Hedefi düzenle"
+      className={cn('group flex w-fit items-center gap-2 text-[11px] text-text-subtle/80 transition-colors hover:text-text-muted', className)}
+    >
+      <span className="relative h-[3px] w-20 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+        <span
+          className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-700', done ? 'bg-accent/70' : 'bg-accent/50')}
+          style={{ width: `${Math.min(100, (count / goal) * 100)}%` }}
+        />
+      </span>
+      <span>
+        {year} hedefi <span className="font-mono">{count}/{goal}</span>
+        {done ? <Check className="ml-1 inline h-3 w-3 align-[-2px] text-accent/80" /> : <span className="opacity-70"> · {note}</span>}
+      </span>
+      <Pencil className="h-2.5 w-2.5 opacity-0 transition-opacity group-hover:opacity-60" />
+    </button>
   )
 }

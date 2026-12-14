@@ -49,6 +49,8 @@ export async function fetchDiscoverMovies(params: DiscoverParams, page = 1): Pro
     with_genres: params.genreId,
     primary_release_year: params.year,
     'vote_average.gte': params.minRating,
+    // A 9.5 from a dozen votes isn't a recommendation.
+    'vote_count.gte': params.minRating ? 300 : undefined,
   })
   return data.results.map(mapMovieSummary)
 }

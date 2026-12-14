@@ -23,6 +23,7 @@ export interface TMDBMovieSummary {
   backdrop_path: string | null
   release_date: string | null
   vote_average: number
+  vote_count?: number
   genre_ids?: number[]
 }
 
@@ -97,6 +98,7 @@ export interface TMDBTVSummary {
   backdrop_path: string | null
   first_air_date: string | null
   vote_average: number
+  vote_count?: number
   genre_ids?: number[]
 }
 

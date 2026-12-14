@@ -42,6 +42,7 @@ export async function fetchDiscoverTV(params: DiscoverParams, page = 1): Promise
     with_genres: params.genreId,
     first_air_date_year: params.year,
     'vote_average.gte': params.minRating,
+    'vote_count.gte': params.minRating ? 150 : undefined,
   })
   return data.results.map(mapTVSummary)
 }

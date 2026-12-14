@@ -10,16 +10,15 @@ import { useProfileStore } from '@/store/profileStore'
 import { fetchQuery, queries, useQuery } from '@/services'
 import { getNextEpisode, getSeasonCompletion } from '@/utils/progress'
 import { toSummary } from '@/utils/media'
-import { inferFavoriteGenres, recommendMedia } from '@/utils/recommend'
-import { useDismissedIds, useSeenFilter, useSeenIds } from '@/hooks/useSeenFilter'
+import { topGenres, useRecommendations, useTasteProfile } from '@/hooks/useRecommendations'
+import { useSeenFilter } from '@/hooks/useSeenFilter'
 import { computeQuickStats, type QuickStats } from '@/utils/stats'
 import { getLastActivityMap } from '@/utils/activity'
-import { genreName } from '@/data/genres'
 import { ROUTES } from '@/utils/routes'
-import { Badge, Button, ErrorState, RailSkeleton } from '@/components/ui'
+import { Button, ErrorState, RailSkeleton } from '@/components/ui'
 import { MediaRail } from '@/components/media/MediaRail'
 import { ContinueWatchingCard } from '@/components/media/ContinueWatchingCard'
-import { GoalCard } from '@/components/stats/GoalCard'
+import { GoalLine } from '@/components/stats/GoalCard'
 import { Spotlight } from '@/components/media/Spotlight'
 import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
 import type { Episode, MediaSummary, TVShowDetail } from '@/types/media'
@@ -92,8 +91,6 @@ export function HomePage() {
   const profile = useProfileStore((s) => s.profile)
 
   const filterSeen = useSeenFilter()
-  const seenIds = useSeenIds()
-  const dismissedIds = useDismissedIds()
   const trendingMovies = useQuery(queries.movieList('trending'))
   const trendingShows = useQuery(queries.tvList('trending'))
   const trending = useMemo(
@@ -141,38 +138,27 @@ export function HomePage() {
       .slice(0, 12)
   }, [entries, mediaCache])
 
-  const favoriteGenreIds = useMemo(() => {
-    const watchedSummaries = watchRecords.map((r) => mediaCache[r.mediaId]).filter((s): s is MediaSummary => Boolean(s))
-    const ratingMap = Object.fromEntries(Object.entries(ratings).map(([id, r]) => [id, r.value]))
-    const inferred = inferFavoriteGenres(watchedSummaries, ratingMap)
-    return profile.favoriteGenreIds.length > 0 ? profile.favoriteGenreIds : inferred
-  }, [watchRecords, mediaCache, ratings, profile.favoriteGenreIds])
+  const taste = useTasteProfile()
+  const favoriteGenreIds = useMemo(() => topGenres(taste), [taste])
 
-  // A wider pool than "what's trending": well-rated titles in the user's
-  // two favorite genres, plus the top-rated lists - all cached queries.
+  // The wide net: well-rated titles in the user's two strongest genres,
+  // the top-rated lists and what's trending - all cached queries. The
+  // titles linked to their favorites come in through useRecommendations.
   const genreA = useQuery(favoriteGenreIds[0] ? queries.discover('all', { genreId: favoriteGenreIds[0], minRating: 7, sort: 'popularity' }) : null)
   const genreB = useQuery(favoriteGenreIds[1] ? queries.discover('all', { genreId: favoriteGenreIds[1], minRating: 7, sort: 'popularity' }) : null)
   const topMovies = useQuery(queries.movieList('topRated'))
   const topShows = useQuery(queries.tvList('topRated'))
 
-  const recommended = useMemo(() => {
-    if (!trendingMovies.data && !trendingShows.data) return []
-    // Never recommend anything already in the library (watched, watching,
-    // on the watchlist or a favorite).
-    const excludeIds = new Set([...Object.keys(entries), ...seenIds, ...dismissedIds])
-    const pool = new Map<string, MediaSummary>()
-    const sources = [
-      Object.values(mediaCache),
-      trendingMovies.data,
-      trendingShows.data,
-      genreA.data,
-      genreB.data,
-      topMovies.data,
-      topShows.data,
-    ]
-    for (const list of sources) for (const item of list ?? []) pool.set(item.id, item)
-    return recommendMedia({ pool: [...pool.values()], excludeIds, favoriteGenreIds, limit: 16 })
-  }, [trendingMovies.data, trendingShows.data, genreA.data, genreB.data, topMovies.data, topShows.data, mediaCache, entries, seenIds, dismissedIds, favoriteGenreIds])
+  const pool = useMemo(() => {
+    const byId = new Map<string, MediaSummary>()
+    const sources = [Object.values(mediaCache), trendingMovies.data, trendingShows.data, genreA.data, genreB.data, topMovies.data, topShows.data]
+    for (const list of sources) for (const item of list ?? []) byId.set(item.id, item)
+    return [...byId.values()]
+  }, [trendingMovies.data, trendingShows.data, genreA.data, genreB.data, topMovies.data, topShows.data, mediaCache])
+
+  const recommendations = useRecommendations(taste, pool, 16)
+  const recommended = useMemo(() => recommendations.map((r) => r.summary), [recommendations])
+  const reasons = useMemo(() => Object.fromEntries(recommendations.map((r) => [r.summary.id, r.reason])), [recommendations])
 
   const stats = useMemo(
     () => computeQuickStats({ entries, watchRecords, episodeProgress, ratings }),
@@ -226,6 +212,7 @@ export function HomePage() {
             {profile.avatarEmoji} {profile.displayName}
           </h1>
           <QuickStatsLine stats={stats} />
+          <GoalLine className="mt-0.5" />
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
@@ -241,7 +228,7 @@ export function HomePage() {
 
       <WrappedBanner />
 
-      {recommended.length > 0 && <Spotlight items={recommended} eyebrow="Senin için seçtik" />}
+      {recommended.length > 0 && <Spotlight items={recommended} eyebrow="Senin için seçtik" reasons={reasons} />}
 
       {continueWatching && continueWatching.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -253,8 +240,6 @@ export function HomePage() {
           </div>
         </section>
       )}
-
-      <GoalCard />
 
       <MediaRail
         title="Son İzlenenler"
@@ -272,22 +257,16 @@ export function HomePage() {
 
       <MediaRail title="Son Eklenenler" seeAllPath={ROUTES.library} items={recentlyAdded} emptyState={<EmptyRail text="Kitaplığın henüz boş." />} />
 
-      {favoriteGenreIds.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">Favori Türlerin</h2>
-          <div className="flex flex-wrap gap-2">
-            {favoriteGenreIds.slice(0, 6).map((id) => (
-              <Badge key={id} variant="accent">
-                {genreName(id)}
-              </Badge>
-            ))}
-          </div>
-        </section>
-      )}
-
       <MediaRail
         title="Senin İçin Önerilenler"
         items={recommended.length > 10 ? recommended.slice(5) : recommended}
+        subtitleFor={(item) =>
+          reasons[item.id] ? (
+            <span title={reasons[item.id]} className="truncate text-xs text-accent/75">
+              {reasons[item.id]}
+            </span>
+          ) : undefined
+        }
         emptyState={<EmptyRail text="Öneri üretmek için birkaç şey izlemen yeterli." />}
       />
 

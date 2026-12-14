@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, Check, Info, Star, EyeOff } from 'lucide-react'
+import { Bookmark, Check, Info, Sparkles, Star, EyeOff } from 'lucide-react'
 import type { MediaSummary } from '@/types/media'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
@@ -14,6 +14,8 @@ interface SpotlightProps {
   items: MediaSummary[]
   /** Small label above the title, e.g. "Senin için". */
   eyebrow: string
+  /** Optional per-title "why", shown under the title. */
+  reasons?: Record<string, string>
 }
 
 /**
@@ -21,7 +23,7 @@ interface SpotlightProps {
  * time over its backdrop, cycling through a handful of picks. Pauses while
  * hovered or focused so nothing moves under the pointer.
  */
-export function Spotlight({ items, eyebrow }: SpotlightProps) {
+export function Spotlight({ items, eyebrow, reasons }: SpotlightProps) {
   const picks = items.filter((i) => i.backdropPath || i.posterPath).slice(0, 5)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -90,6 +92,11 @@ export function Spotlight({ items, eyebrow }: SpotlightProps) {
             </span>
           ))}
         </div>
+        {reasons?.[current.id] && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-accent/85 sm:text-sm">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" /> {reasons[current.id]}
+          </p>
+        )}
         {current.overview && <p className="line-clamp-2 max-w-xl text-sm leading-relaxed text-text-muted sm:line-clamp-3 sm:text-base">{current.overview}</p>}
         <div className="mt-1 flex items-center gap-2">
           <DetailLink

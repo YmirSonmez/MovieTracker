@@ -47,6 +47,7 @@ export function mapMovieSummary(raw: TMDBMovieSummary): MediaSummary {
     backdropPath: tmdbImageUrl(raw.backdrop_path, 'w1280'),
     year: yearFrom(raw.release_date),
     voteAverage: raw.vote_average,
+    voteCount: raw.vote_count,
     genreIds: raw.genre_ids ?? [],
   }
 }
@@ -62,6 +63,7 @@ export function mapTVSummary(raw: TMDBTVSummary): MediaSummary {
     backdropPath: tmdbImageUrl(raw.backdrop_path, 'w1280'),
     year: yearFrom(raw.first_air_date),
     voteAverage: raw.vote_average,
+    voteCount: raw.vote_count,
     genreIds: raw.genre_ids ?? [],
   }
 }
