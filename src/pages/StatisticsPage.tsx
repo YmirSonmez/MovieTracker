@@ -13,6 +13,7 @@ import { MonthlyActivityChart } from '@/components/stats/MonthlyActivityChart'
 import { WatchTimeChart } from '@/components/stats/WatchTimeChart'
 import { ActivityHeatmap } from '@/components/stats/ActivityHeatmap'
 import { YearInReview } from '@/components/stats/YearInReview'
+import { TasteDNA } from '@/components/stats/TasteDNA'
 import type { MediaSummary } from '@/types/media'
 
 export function StatisticsPage() {
@@ -78,6 +79,8 @@ export function StatisticsPage() {
       ) : (
         <>
           <YearInReview year={Number(year)} watchRecords={watchRecords} episodeProgress={episodeProgress} ratings={ratings} mediaCache={mediaCache} />
+
+          <TasteDNA />
 
           <Card className="p-4 sm:p-5">
             <h2 className="mb-3 text-sm font-semibold text-text">İzleme Takvimi · {year}</h2>

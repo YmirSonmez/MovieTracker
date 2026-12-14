@@ -202,6 +202,14 @@ a,
 .spotlight-in > *:nth-child(4) { animation-delay: 160ms; }
 .spotlight-in > *:nth-child(5) { animation-delay: 210ms; }
 
+/* Taste DNA bars grow out from the shared baseline. */
+.dna-bar {
+  animation: dna-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes dna-grow {
+  from { transform: scaleX(0); }
+}
+
 /* Poster wall: tiles settle in one after another (delay set inline). */
 .wall-tile {
   animation: wall-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
