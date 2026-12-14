@@ -9,6 +9,7 @@ export const ROUTES = {
   statistics: '/statistics',
   calendar: '/calendar',
   swipe: '/tara',
+  wall: '/duvar',
   lists: '/lists',
   listDetail: (id: string) => `/lists/${id}`,
   search: '/search',

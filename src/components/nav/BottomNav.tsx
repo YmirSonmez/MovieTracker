@@ -18,6 +18,7 @@ const MORE = [
   { label: 'Hızlı Tara', path: ROUTES.swipe, icon: Layers },
   { label: 'Takvim', path: ROUTES.calendar, icon: Calendar },
   { label: 'İstatistikler', path: ROUTES.statistics, icon: BarChart3 },
+  { label: 'Kapak Duvarı', path: ROUTES.wall, icon: LayoutGrid },
   { label: 'Listelerim', path: ROUTES.lists, icon: ListVideo },
   { label: 'Favoriler', path: ROUTES.favorites, icon: Heart },
   { label: 'Profil', path: ROUTES.profile, icon: User },

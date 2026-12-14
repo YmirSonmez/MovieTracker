@@ -202,6 +202,14 @@ a,
 .spotlight-in > *:nth-child(4) { animation-delay: 160ms; }
 .spotlight-in > *:nth-child(5) { animation-delay: 210ms; }
 
+/* Poster wall: tiles settle in one after another (delay set inline). */
+.wall-tile {
+  animation: wall-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes wall-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+
 /* A faint warm glow behind the top of every page - depth without noise.
    Fixed and non-interactive, so it never costs a repaint on scroll. */
 body::before {
