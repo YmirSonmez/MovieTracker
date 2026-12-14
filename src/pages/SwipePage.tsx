@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Bookmark, Check, EyeOff, Layers, Loader2, RotateCcw, Star, Undo2, X } from 'lucide-react'
+import { Bookmark, Check, EyeOff, Layers, Loader2, RotateCcw, Sparkles, Star, Undo2, X } from 'lucide-react'
 import { fetchQuery, queries, type MovieListKind, type TVListKind } from '@/services'
+import { mergeSuggestions, relatedTo, type Suggestion } from '@/services/swipeSuggestions'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useProfileStore } from '@/store/profileStore'
@@ -16,10 +17,34 @@ type Mode = 'all' | 'movie' | 'tv'
 type Action = 'watched' | 'watchlist' | 'skip' | 'dismiss'
 
 interface HistoryItem {
-  summary: MediaSummary
+  card: Suggestion
   action: Action
   rated: boolean
 }
+
+/** Titles the deck learns from: what's been seen, best-rated and most
+ * recent first. */
+function seedsFromLibrary(): MediaSummary[] {
+  const { entries, watchRecords, episodeProgress } = useLibraryStore.getState()
+  const ratings = useRatingsStore.getState().ratings
+  const cache = useMediaCacheStore.getState().items
+  const last = new Map<string, string>()
+  const bump = (id: string, at: string | null | undefined) => {
+    if (at && (last.get(id) ?? '') < at) last.set(id, at)
+  }
+  for (const r of watchRecords) bump(r.mediaId, r.watchedAt)
+  for (const p of episodeProgress) if (p.watched) bump(p.showId, p.watchedAt)
+  for (const e of Object.values(entries)) if (e.status === 'completed' || e.status === 'watching') bump(e.mediaId, e.updatedAt)
+  return [...last.entries()]
+    .map(([id, at]) => ({ summary: cache[id], at, rating: ratings[id]?.value ?? 0 }))
+    .filter((x): x is { summary: MediaSummary; at: string; rating: number } => Boolean(x.summary))
+    .sort((a, b) => b.rating - a.rating || b.at.localeCompare(a.at))
+    .slice(0, 8)
+    .map((x) => x.summary)
+}
+
+/** How many related titles a "seen it" pulls to the front of the deck. */
+const CHAIN = 6
 
 const MODES: { value: Mode; label: string }[] = [
   { value: 'all', label: 'Karışık' },
@@ -56,30 +81,57 @@ async function loadRound(mode: Mode, page: number): Promise<MediaSummary[]> {
  */
 export function SwipePage() {
   const [mode, setMode] = useState<Mode>('all')
-  const [queue, setQueue] = useState<MediaSummary[]>([])
+  const [queue, setQueue] = useState<Suggestion[]>([])
+  const [personal, setPersonal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [exhausted, setExhausted] = useState(false)
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [celebrate, setCelebrate] = useState<number | null>(null)
   const historyRef = useRef<HistoryItem[]>([])
+  const modeRef = useRef(mode)
+  modeRef.current = mode
   const page = useRef(1)
   const offered = useRef(new Set<string>())
   const loadingRef = useRef(false)
   // Bumped on every reset, so a slower load for an earlier deck is dropped.
   const generation = useRef(0)
 
+  const eligibleFor = useCallback((forMode: Mode) => {
+    const { entries } = useLibraryStore.getState()
+    const dismissed = new Set(useProfileStore.getState().profile.dismissedIds ?? [])
+    return (s: MediaSummary) =>
+      !offered.current.has(s.id) && !entries[s.id] && !dismissed.has(s.id) && Boolean(s.posterPath) && (forMode === 'all' || s.mediaType === forMode)
+  }, [])
+
   const refill = useCallback(async (forMode: Mode, reset = false) => {
     if (loadingRef.current && !reset) return
     loadingRef.current = true
     setLoading(true)
     const gen = reset ? ++generation.current : generation.current
+    const eligible = eligibleFor(forMode)
+    const added: Suggestion[] = []
     if (reset) {
       page.current = 1
       offered.current = new Set()
       setQueue([])
       setExhausted(false)
+      // First the titles most likely seen: ones linked to what's already
+      // in the library (several links = near certain).
+      const seeds = seedsFromLibrary()
+      setPersonal(seeds.length > 0)
+      if (seeds.length > 0) {
+        const merged = mergeSuggestions(await Promise.all(seeds.map(relatedTo)))
+        if (gen !== generation.current) {
+          loadingRef.current = false
+          return
+        }
+        for (const card of merged) {
+          if (!eligible(card.summary)) continue
+          offered.current.add(card.summary.id)
+          added.push(card)
+        }
+      }
     }
-    let added: MediaSummary[] = []
     // Keep going until a few new titles turn up or the lists run dry.
     while (added.length < 8 && page.current <= MAX_PAGE) {
       const round = await loadRound(forMode, page.current++)
@@ -91,20 +143,18 @@ export function SwipePage() {
         page.current = MAX_PAGE + 1
         break
       }
-      const { entries } = useLibraryStore.getState()
-      const dismissed = new Set(useProfileStore.getState().profile.dismissedIds ?? [])
       // The same title often sits on several lists at once.
       for (const s of round) {
-        if (offered.current.has(s.id)) continue
+        if (!eligible(s)) continue
         offered.current.add(s.id)
-        if (!entries[s.id] && !dismissed.has(s.id) && s.posterPath) added = [...added, s]
+        added.push({ summary: s, score: 0 })
       }
     }
     setQueue((q) => [...q, ...added])
     if (page.current > MAX_PAGE) setExhausted(true)
     setLoading(false)
     loadingRef.current = false
-  }, [])
+  }, [eligibleFor])
 
   useEffect(() => {
     void refill(mode, true)
@@ -120,7 +170,8 @@ export function SwipePage() {
     return c
   }, [history])
 
-  const act = useCallback((summary: MediaSummary, action: Action, rating?: number) => {
+  const act = useCallback((card: Suggestion, action: Action, rating?: number) => {
+    const { summary } = card
     void useMediaCacheStore.getState().cache([summary])
     const library = useLibraryStore.getState()
     if (action === 'watched') {
@@ -132,19 +183,32 @@ export function SwipePage() {
       const profile = useProfileStore.getState()
       void profile.updateProfile({ dismissedIds: [...(profile.profile.dismissedIds ?? []), summary.id] })
     }
-    setQueue((q) => q.filter((s) => s.id !== summary.id))
-    const next = [...historyRef.current, { summary, action, rated: Boolean(rating) }]
+    setQueue((q) => q.filter((c) => c.summary.id !== summary.id))
+    if (action === 'watched') {
+      // Seen this? Then its neighbours are likely seen too - pull them in
+      // right behind the card already waiting.
+      const gen = generation.current
+      void relatedTo(summary).then((related) => {
+        if (gen !== generation.current) return
+        const eligible = eligibleFor(modeRef.current)
+        const fresh = mergeSuggestions([related]).filter((c) => eligible(c.summary)).slice(0, CHAIN)
+        for (const c of fresh) offered.current.add(c.summary.id)
+        if (fresh.length) setQueue((q) => [...q.slice(0, 1), ...fresh, ...q.slice(1)])
+      })
+    }
+    const next = [...historyRef.current, { card, action, rated: Boolean(rating) }]
     historyRef.current = next
     setHistory(next)
     const kept = next.filter((x) => x.action === 'watched' || x.action === 'watchlist').length
     if ((action === 'watched' || action === 'watchlist') && kept % 10 === 0) setCelebrate(kept)
-  }, [])
+  }, [eligibleFor])
 
   const undo = useCallback(() => {
     const last = historyRef.current[historyRef.current.length - 1]
     if (!last) return
     {
-      const { summary, action, rated } = last
+      const { card, action, rated } = last
+      const { summary } = card
       const library = useLibraryStore.getState()
       if (action === 'watched') {
         void library.markUnwatched(summary.id)
@@ -155,7 +219,7 @@ export function SwipePage() {
         const profile = useProfileStore.getState()
         void profile.updateProfile({ dismissedIds: (profile.profile.dismissedIds ?? []).filter((id) => id !== summary.id) })
       }
-      setQueue((q) => [summary, ...q])
+      setQueue((q) => [card, ...q.filter((c) => c.summary.id !== summary.id)])
       historyRef.current = historyRef.current.slice(0, -1)
       setHistory(historyRef.current)
     }
@@ -172,14 +236,15 @@ export function SwipePage() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 py-4 sm:py-6">
-      <header className="flex items-end justify-between gap-3">
+      <header className="flex items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Layers className="h-3.5 w-3.5" /> Hızlı Tara
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-text">Bunları izledin mi?</h1>
+          <p className="mt-0.5 text-xs text-text-subtle">{personal ? 'İzlediklerine bakarak seçiyorum; her “izledim” desteyi daha da isabetli yapar.' : 'Popülerlerle başlıyorum; birkaç “izledim” sonra deste sana göre şekillenir.'}</p>
         </div>
-        <div className="flex gap-1.5 font-mono text-xs" aria-live="polite">
+        <div className="flex shrink-0 gap-1.5 whitespace-nowrap font-mono text-xs" aria-live="polite">
           <span className="rounded-full bg-success/15 px-2 py-1 font-semibold text-success" title="İzledim">✓ {counts.watched}</span>
           <span className="rounded-full bg-accent/15 px-2 py-1 font-semibold text-accent" title="Listeme">＋ {counts.watchlist}</span>
         </div>
@@ -224,7 +289,7 @@ export function SwipePage() {
   )
 }
 
-function Deck({ queue, onAct, onUndo, canUndo }: { queue: MediaSummary[]; onAct: (s: MediaSummary, a: Action, rating?: number) => void; onUndo: () => void; canUndo: boolean }) {
+function Deck({ queue, onAct, onUndo, canUndo }: { queue: Suggestion[]; onAct: (s: Suggestion, a: Action, rating?: number) => void; onUndo: () => void; canUndo: boolean }) {
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false })
   const [fly, setFly] = useState<{ action: Action; rating?: number } | null>(null)
   const start = useRef<{ x: number; y: number; id: number } | null>(null)
@@ -302,7 +367,7 @@ function Deck({ queue, onAct, onUndo, canUndo }: { queue: MediaSummary[]; onAct:
         {queue
           .slice(0, 3)
           .reverse()
-          .map((summary, revIndex, arr) => {
+          .map((card, revIndex, arr) => {
             const depth = arr.length - 1 - revIndex
             const isTop = depth === 0
             // Cards behind move up a step as the top one leaves.
@@ -320,7 +385,7 @@ function Deck({ queue, onAct, onUndo, canUndo }: { queue: MediaSummary[]; onAct:
                 }
             return (
               <div
-                key={summary.id}
+                key={card.summary.id}
                 className={cn('absolute inset-0 select-none', isTop && 'cursor-grab active:cursor-grabbing')}
                 style={style}
                 onPointerDown={isTop ? onPointerDown : undefined}
@@ -328,7 +393,7 @@ function Deck({ queue, onAct, onUndo, canUndo }: { queue: MediaSummary[]; onAct:
                 onPointerUp={isTop ? onPointerUp : undefined}
                 onPointerCancel={isTop ? onPointerUp : undefined}
               >
-                <SwipeCard summary={summary} intent={isTop ? intent : null} strength={isTop ? dist : 0} onRate={isTop ? (r) => commit('watched', r) : undefined} />
+                <SwipeCard summary={card.summary} reason={card.reason} intent={isTop ? intent : null} strength={isTop ? dist : 0} onRate={isTop ? (r) => commit('watched', r) : undefined} />
               </div>
             )
           })}
@@ -362,13 +427,19 @@ const STAMPS: Record<Action, { text: string; className: string }> = {
   dismiss: { text: 'İLGİLENMİYORUM', className: 'left-1/2 top-8 -translate-x-1/2 rotate-3 border-danger text-danger' },
 }
 
-function SwipeCard({ summary, intent, strength, onRate }: { summary: MediaSummary; intent: Action | null; strength: number; onRate?: (rating: number) => void }) {
+function SwipeCard({ summary, reason, intent, strength, onRate }: { summary: MediaSummary; reason?: string; intent: Action | null; strength: number; onRate?: (rating: number) => void }) {
   const [hover, setHover] = useState(0)
   const genres = summary.genreIds.slice(0, 2).map(genreName)
   return (
     <div className="relative h-full w-full overflow-hidden rounded-lg bg-surface shadow-2xl shadow-black/50 ring-1 ring-white/10">
       <img src={summary.posterPath!} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+      {reason && (
+        <span className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white/90 ring-1 ring-white/15 backdrop-blur-md">
+          <Sparkles className="h-3 w-3 shrink-0 text-accent" />
+          <span className="truncate">{reason}</span>
+        </span>
+      )}
       {intent && (
         <span
           className={cn('absolute rounded-md border-4 px-3 py-1 text-2xl font-black tracking-wider backdrop-blur-[2px]', STAMPS[intent].className)}
