@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { BarChart3, Bookmark, Calendar, Compass, CornerDownLeft, Dices, Library, Loader2, Search, Settings, Star, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bookmark, Calendar, Compass, CornerDownLeft, Dices, Library, Loader2, Search, Settings, Sparkles, Star, type LucideIcon } from 'lucide-react'
 import { queries, useQuery } from '@/services'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { openPicker } from '@/store/pickerStore'
@@ -10,6 +10,7 @@ import { Z_INDEX } from '@/utils/constants'
 import { ROUTES } from '@/utils/routes'
 import { cn } from '@/utils/cn'
 import { matchesSearch } from '@/utils/text'
+import { wrappedYears } from '@/utils/wrapped'
 import type { MediaSummary } from '@/types/media'
 
 interface Action {
@@ -27,6 +28,15 @@ const ACTIONS: Action[] = [
   { id: 'watchlist', label: 'İzleme Listesi', icon: Bookmark, hint: 'W', run: (nav) => nav(ROUTES.watchlist) },
   { id: 'calendar', label: 'Takvim', icon: Calendar, hint: 'T', run: (nav) => nav(ROUTES.calendar) },
   { id: 'stats', label: 'İstatistikler', icon: BarChart3, hint: 'S', run: (nav) => nav(ROUTES.statistics) },
+  {
+    id: 'wrapped',
+    label: 'Yılın özeti - hikâye olarak izle',
+    icon: Sparkles,
+    run: (nav) => {
+      const { watchRecords, episodeProgress } = useLibraryStore.getState()
+      nav(ROUTES.wrapped(wrappedYears(watchRecords, episodeProgress)[0] ?? new Date().getFullYear()))
+    },
+  },
   { id: 'settings', label: 'Ayarlar', icon: Settings, run: (nav) => nav(ROUTES.settings) },
 ]
 

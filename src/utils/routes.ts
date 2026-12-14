@@ -14,6 +14,7 @@ export const ROUTES = {
   movieDetail: (id: string) => `/movie/${id}`,
   showDetail: (id: string) => `/tv/${id}`,
   person: (id: string) => `/person/${id}`,
+  wrapped: (year: number) => `/ozet/${year}`,
   favorites: '/favorites',
   profile: '/profile',
   settings: '/settings',
@@ -27,4 +28,5 @@ export const ROUTE_PATTERNS = {
   showDetail: '/tv/:mediaId',
   person: '/person/:personId',
   catalogList: '/discover/:mediaType/:category',
+  wrapped: '/ozet/:year',
 } as const

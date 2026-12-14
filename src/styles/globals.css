@@ -247,3 +247,91 @@ body::before {
 .sheet-up[data-state='open'] {
   animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+/* Year-end story ("Yılın özeti"). Every animation fills both ways, so
+   with reduced motion (durations forced to ~0 above) each slide simply
+   appears in its final state. */
+@keyframes wr-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes wr-rise {
+  from { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes wr-pop {
+  0% { opacity: 0; transform: scale(0.6) rotate(var(--r, 0deg)); }
+  70% { opacity: 1; transform: scale(1.06) rotate(var(--r, 0deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); }
+}
+@keyframes wr-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes wr-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes wr-drift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+@keyframes wr-kenburns {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.16) translate(-1.5%, -1%); }
+}
+@keyframes wr-glow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.12); }
+}
+.wr-progress {
+  transform-origin: left;
+  animation: wr-progress var(--dur, 6000ms) linear both;
+}
+.wr-rise {
+  animation: wr-rise 760ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.wr-pop {
+  animation: wr-pop 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.wr-grow-y {
+  transform-origin: bottom;
+  animation: wr-grow-y 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.wr-grow-x {
+  transform-origin: left;
+  animation: wr-grow-x 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.wr-drift {
+  animation: wr-drift var(--dur, 60s) linear infinite;
+}
+.wr-kenburns {
+  animation: wr-kenburns 9s ease-out both;
+}
+.wr-glow {
+  animation: wr-glow 3.2s ease-in-out infinite;
+}
+.wr-gradient-text {
+  background-image: linear-gradient(100deg, var(--color-accent), #ffd89a 45%, var(--chart-series-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* The story is always dark: re-resolve the color tokens on its own root,
+   where data-theme="dark" has already swapped the raw palette. */
+.wr-root {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  color-scheme: dark;
+}

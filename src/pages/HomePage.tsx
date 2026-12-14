@@ -22,6 +22,7 @@ import { ContinueWatchingCard } from '@/components/media/ContinueWatchingCard'
 import { StatCard } from '@/components/stats/StatCard'
 import { GoalCard } from '@/components/stats/GoalCard'
 import { Spotlight } from '@/components/media/Spotlight'
+import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
 import type { Episode, MediaSummary, TVShowDetail } from '@/types/media'
 
 interface ContinueItem {
@@ -230,6 +231,8 @@ export function HomePage() {
           </Button>
         </div>
       </header>
+
+      <WrappedBanner />
 
       {recommended.length > 0 && <Spotlight items={recommended} eyebrow="Senin için seçtik" />}
 

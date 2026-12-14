@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { CalendarHeart, Clapperboard, Crown, Flame, Star, Timer, Tv } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CalendarHeart, Clapperboard, Crown, Flame, Play, Star, Timer, Tv } from 'lucide-react'
+import { ROUTES } from '@/utils/routes'
 import { genreName } from '@/data/genres'
 import { formatWatchTime } from '@/utils/stats'
 import { DetailLink } from '@/components/media/DetailLink'
@@ -77,10 +79,20 @@ export function YearInReview({ year, watchRecords, episodeProgress, ratings, med
         <img src={hero.backdropPath} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-20 blur-sm" />
       )}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-accent/20 via-surface/90 to-[color-mix(in_srgb,var(--chart-series-2)_18%,transparent)]" />
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{year} özetin</p>
-      <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
-        {formatWatchTime(data.minutes)} ekran başında
-      </h2>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{year} özetin</p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
+            {formatWatchTime(data.minutes)} ekran başında
+          </h2>
+        </div>
+        <Link
+          to={ROUTES.wrapped(year)}
+          className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.97]"
+        >
+          <Play className="h-3.5 w-3.5" fill="currentColor" /> Hikâyeyi izle
+        </Link>
+      </div>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Big icon={Clapperboard} value={data.movies} label="film" />
         <Big icon={Tv} value={data.shows} label="dizi" />

@@ -27,6 +27,7 @@ const DataManagementPage = lazyPage(() => import('@/pages/DataManagementPage').t
 const CatalogListPage = lazyPage(() => import('@/pages/CatalogListPage').then((m) => m.CatalogListPage))
 const PersonPage = lazyPage(() => import('@/pages/PersonPage').then((m) => m.PersonPage))
 const CalendarPage = lazyPage(() => import('@/pages/CalendarPage').then((m) => m.CalendarPage))
+const WrappedPage = lazyPage(() => import('@/pages/WrappedPage').then((m) => m.WrappedPage), { preload: false })
 const NotFoundPage = lazyPage(() => import('@/pages/NotFoundPage').then((m) => m.NotFoundPage))
 
 function PageFallback() {
@@ -61,6 +62,7 @@ export default function App() {
           <Route path={ROUTES.search} element={withSuspense(<SearchPage />)} />
           <Route path={ROUTE_PATTERNS.movieDetail} element={withSuspense(<MovieDetailPage />, <DetailSkeleton />)} />
           <Route path={ROUTE_PATTERNS.showDetail} element={withSuspense(<ShowDetailPage />, <DetailSkeleton />)} />
+          <Route path={ROUTE_PATTERNS.wrapped} element={withSuspense(<WrappedPage />, null)} />
           <Route path={ROUTES.favorites} element={withSuspense(<FavoritesPage />)} />
           <Route path={ROUTES.profile} element={withSuspense(<ProfilePage />)} />
           <Route path={ROUTES.settings} element={withSuspense(<SettingsPage />)} />
