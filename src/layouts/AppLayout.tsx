@@ -7,6 +7,7 @@ import { BootSplash } from '@/components/nav/BootSplash'
 import { Toaster } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { BackToTop } from '@/components/nav/BackToTop'
+import { AmbientGlow } from '@/components/ambient/AmbientGlow'
 import { RatePrompt } from '@/components/rating/RatePrompt'
 import { bootStores } from '@/store/init'
 import { useProfileStore } from '@/store/profileStore'
@@ -116,6 +117,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh text-text">
+      <AmbientGlow />
       <TopBar onOpenSearch={() => setPaletteOpen(true)} />
       <div className="mx-auto flex max-w-[1400px] gap-6 px-4 pb-24 pt-4 sm:px-6 lg:pb-10">
         <div className="sticky top-20 hidden h-[calc(100dvh-6rem)] shrink-0 self-start lg:block">

@@ -7,6 +7,17 @@ import { useLibraryActions } from '@/hooks/useLibraryActions'
 import { showsWithProgress } from '@/hooks/useSeenFilter'
 import { DetailLink } from './DetailLink'
 import { cn } from '@/utils/cn'
+import { useTilt } from '@/hooks/useTilt'
+import { ambientColorOf } from '@/utils/ambientColor'
+
+/** On first hover, the card's glow takes the poster's own color. */
+function tintGlow(el: HTMLElement) {
+  const src = el.querySelector('img')?.getAttribute('src')
+  if (!src || el.style.getPropertyValue('--card-glow')) return
+  void ambientColorOf(src).then((color) => {
+    if (color) el.style.setProperty('--card-glow', color.replace('58%)', '50% / 0.55)'))
+  })
+}
 
 interface MediaCardProps {
   summary: MediaSummary
@@ -36,14 +47,17 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
   const hasEpisodeProgress = useLibraryStore((s) => summary.mediaType === 'tv' && showsWithProgress(s.episodeProgress).has(summary.id))
   const inProgress = entry?.status === 'watching' || (hasEpisodeProgress && entry?.status !== 'completed' && entry?.status !== 'dropped')
   const { toggleFavorite, addToWatchlist, markWatched, dismiss } = useLibraryActions()
+  const tilt = useTilt(7, tintGlow)
 
   return (
     <div className={cn('group flex w-full flex-col gap-2', className)}>
+      <div className="tilt" {...tilt}>
       <DetailLink
         mediaId={summary.id}
         mediaType={summary.mediaType}
-        className="relative block overflow-hidden rounded-md bg-surface-2 ring-1 ring-white/5 transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/40 group-hover:ring-white/15"
+        className="relative block overflow-hidden rounded-md bg-surface-2 ring-1 ring-white/5 transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-[0_22px_48px_-12px_var(--card-glow,rgba(0,0,0,0.55))] group-hover:ring-white/15"
       >
+        <span aria-hidden="true" className="tilt-glare z-10" />
         <div className="aspect-2/3 w-full">
           {summary.posterPath ? (
             <img
@@ -133,6 +147,7 @@ export const MediaCard = memo(function MediaCard({ summary, subtitle, className,
           </div>
         )}
       </DetailLink>
+      </div>
 
       <DetailLink mediaId={summary.id} mediaType={summary.mediaType} className="flex flex-col gap-0.5">
         <h3 className="truncate text-sm font-semibold text-text transition-colors group-hover:text-accent">{summary.title}</h3>

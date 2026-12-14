@@ -6,6 +6,7 @@ import { useLibraryActions } from '@/hooks/useLibraryActions'
 import { genreName } from '@/data/genres'
 import { cn } from '@/utils/cn'
 import { DetailLink } from './DetailLink'
+import { usePageAmbient } from '@/hooks/useAmbientColor'
 
 const ROTATE_MS = 8000
 
@@ -27,12 +28,17 @@ export function Spotlight({ items, eyebrow }: SpotlightProps) {
   const current = picks[Math.min(index, picks.length - 1)]
   const entry = useLibraryStore((s) => (current ? s.entries[current.id] : undefined))
   const { addToWatchlist, removeFromWatchlist, markWatched, dismiss } = useLibraryActions()
+  // The whole page glows in the current pick's color.
+  usePageAmbient(current ? (current.backdropPath ?? current.posterPath) : null)
+  // Normally the filling dot's animation moves the carousel on (so pausing
+  // on hover resumes where it was); with reduced motion, a plain timer.
+  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   useEffect(() => {
-    if (paused || picks.length < 2) return
+    if (!reduced || paused || picks.length < 2) return
     const id = setInterval(() => setIndex((i) => (i + 1) % picks.length), ROTATE_MS)
     return () => clearInterval(id)
-  }, [paused, picks.length])
+  }, [reduced, paused, picks.length])
 
   if (!current) return null
   const planned = entry?.status === 'planned'
@@ -140,10 +146,19 @@ export function Spotlight({ items, eyebrow }: SpotlightProps) {
             >
               <span
                 className={cn(
-                  'block h-1.5 rounded-full transition-all duration-300',
-                  i === index ? 'w-6 bg-accent' : 'w-1.5 bg-white/40 group-hover/dot:bg-white/70',
+                  'relative block h-1.5 overflow-hidden rounded-full transition-all duration-300',
+                  i === index ? 'w-8 bg-white/25' : 'w-1.5 bg-white/40 group-hover/dot:bg-white/70',
                 )}
-              />
+              >
+                {i === index && (
+                  <span
+                    key={index}
+                    className={cn('absolute inset-0 rounded-full bg-accent', !reduced && 'dot-fill')}
+                    style={{ ['--dur' as string]: `${ROTATE_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+                    onAnimationEnd={() => setIndex((n) => (n + 1) % picks.length)}
+                  />
+                )}
+              </span>
             </button>
           ))}
         </div>
