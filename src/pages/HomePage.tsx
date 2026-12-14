@@ -21,6 +21,7 @@ import { ContinueWatchingCard } from '@/components/media/ContinueWatchingCard'
 import { GoalLine } from '@/components/stats/GoalCard'
 import { Spotlight } from '@/components/media/Spotlight'
 import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
+import { OnThisDay } from '@/components/memories/OnThisDay'
 import type { Episode, MediaSummary, TVShowDetail } from '@/types/media'
 
 interface ContinueItem {
@@ -240,6 +241,8 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      <OnThisDay />
 
       <MediaRail
         title="Son İzlenenler"
