@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { BarChart3, Bookmark, Calendar, Compass, Dices, Heart, Home, LayoutGrid, Library as LibraryIcon, ListVideo, Settings, User } from 'lucide-react'
+import { BarChart3, Bookmark, Calendar, Compass, Dices, Heart, Home, Layers, LayoutGrid, Library as LibraryIcon, ListVideo, Settings, User } from 'lucide-react'
 import { openPicker } from '@/store/pickerStore'
 import { ROUTES } from '@/utils/routes'
 import { Z_INDEX } from '@/utils/constants'
@@ -15,6 +15,7 @@ const TABS = [
 ]
 
 const MORE = [
+  { label: 'Hızlı Tara', path: ROUTES.swipe, icon: Layers },
   { label: 'Takvim', path: ROUTES.calendar, icon: Calendar },
   { label: 'İstatistikler', path: ROUTES.statistics, icon: BarChart3 },
   { label: 'Listelerim', path: ROUTES.lists, icon: ListVideo },

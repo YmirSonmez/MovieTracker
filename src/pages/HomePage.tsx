@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, CalendarDays, Clapperboard, Compass, Dices, Film, Flame, Sparkles } from 'lucide-react'
+import { BarChart3, CalendarDays, Clapperboard, Compass, Dices, Film, Flame, Layers, Sparkles } from 'lucide-react'
 import { activeDays, computeStreaks } from '@/utils/streaks'
 import { openPicker } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -197,11 +197,18 @@ export function HomePage() {
               burada oluşacak.
             </p>
           </div>
-          <Button asChild>
-            <Link to={ROUTES.discover}>
-              <Compass className="h-4 w-4" /> Keşfet
-            </Link>
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild>
+              <Link to={ROUTES.swipe}>
+                <Layers className="h-4 w-4" /> Hızlı Tara ile başla
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to={ROUTES.discover}>
+                <Compass className="h-4 w-4" /> Keşfet
+              </Link>
+            </Button>
+          </div>
         </div>
         {trending && <Spotlight items={trending} eyebrow="Bu hafta popüler" />}
       </div>

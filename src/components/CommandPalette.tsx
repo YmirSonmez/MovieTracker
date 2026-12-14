@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { BarChart3, Bookmark, Calendar, Compass, CornerDownLeft, Dices, Library, Loader2, Search, Settings, Sparkles, Star, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bookmark, Calendar, Compass, CornerDownLeft, Dices, Layers, Library, Loader2, Search, Settings, Sparkles, Star, type LucideIcon } from 'lucide-react'
 import { queries, useQuery } from '@/services'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { openPicker } from '@/store/pickerStore'
@@ -23,6 +23,7 @@ interface Action {
 
 const ACTIONS: Action[] = [
   { id: 'pick', label: 'Ne izlesem? - rastgele seç', icon: Dices, hint: 'N', run: () => openPicker() },
+  { id: 'swipe', label: 'Hızlı Tara - kaydırarak kitaplığını doldur', icon: Layers, run: (nav) => nav(ROUTES.swipe) },
   { id: 'discover', label: 'Keşfet', icon: Compass, hint: 'D', run: (nav) => nav(ROUTES.discover) },
   { id: 'library', label: 'Kitaplığım', icon: Library, hint: 'L', run: (nav) => nav(ROUTES.library) },
   { id: 'watchlist', label: 'İzleme Listesi', icon: Bookmark, hint: 'W', run: (nav) => nav(ROUTES.watchlist) },

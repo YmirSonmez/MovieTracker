@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, Calendar, Clapperboard, Compass, Home, ListVideo, Tv, Library as LibraryIcon } from 'lucide-react'
+import { BarChart3, Bookmark, Calendar, Clapperboard, Compass, Home, Layers, ListVideo, Tv, Library as LibraryIcon } from 'lucide-react'
 import { ROUTES } from '@/utils/routes'
 
 export interface NavItem {
@@ -11,6 +11,7 @@ export interface NavItem {
 export const PRIMARY_NAV: NavItem[] = [
   { label: 'Ana Sayfa', path: ROUTES.home, icon: Home },
   { label: 'Keşfet', path: ROUTES.discover, icon: Compass },
+  { label: 'Hızlı Tara', path: ROUTES.swipe, icon: Layers },
   { label: 'Filmler', path: ROUTES.movies, icon: Clapperboard },
   { label: 'Diziler', path: ROUTES.tvShows, icon: Tv },
   { label: 'Kitaplığım', path: ROUTES.library, icon: LibraryIcon },
