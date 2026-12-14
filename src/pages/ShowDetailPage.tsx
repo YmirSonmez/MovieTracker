@@ -16,6 +16,7 @@ import { episodeProgressId } from '@/utils/id'
 import { cn } from '@/utils/cn'
 import type { Episode } from '@/types/media'
 import { DetailHero } from '@/components/media/DetailHero'
+import { EpisodeHeatmap } from '@/components/media/EpisodeHeatmap'
 import { MatchBadge } from '@/components/media/MatchBadge'
 import { DetailSkeleton } from '@/components/media/DetailSkeleton'
 import { CastRail } from '@/components/media/CastRail'
@@ -84,7 +85,7 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
     if (highlightRef.current) {
       highlightRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-  }, [selectedSeason])
+  }, [selectedSeason, continueParam])
 
   const fallbackPool = useMemo(() => (isLiveDataConfigured() ? [] : getAllSummaries()), [])
   const filterSeen = useSeenFilter()
@@ -210,6 +211,14 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
       <WhereToWatch providers={detail.watchProviders} />
 
       <RatingReviewCard mediaId={mediaId} mediaType="tv" />
+
+      <EpisodeHeatmap
+        seasons={detail.seasons}
+        onPick={(e) => {
+          setSelectedSeason(e.seasonNumber)
+          setSearchParams({ continue: `s${e.seasonNumber}e${e.episodeNumber}` }, { replace: true })
+        }}
+      />
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

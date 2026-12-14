@@ -83,6 +83,9 @@ export interface Episode {
   airDate: string | null
   runtime: number | null
   stillPath: string | null
+  /** TMDB's episode score - absent in the offline catalog and older caches. */
+  voteAverage?: number
+  voteCount?: number
 }
 
 export interface Season {

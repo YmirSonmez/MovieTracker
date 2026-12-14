@@ -207,6 +207,8 @@ export function mapEpisode(showId: string, raw: TMDBEpisode): Episode {
     airDate: raw.air_date,
     runtime: raw.runtime,
     stillPath: tmdbImageUrl(raw.still_path, 'w300'),
+    voteAverage: raw.vote_count ? raw.vote_average : undefined,
+    voteCount: raw.vote_count,
   }
 }
 
