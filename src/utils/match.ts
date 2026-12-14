@@ -1,4 +1,4 @@
-import type { MediaDetail } from '@/types/media'
+import type { MediaDetail, MediaSummary } from '@/types/media'
 import type { TasteProfile } from '@/utils/tasteProfile'
 import { genreName } from '@/data/genres'
 
@@ -19,6 +19,45 @@ function bayes(voteAverage: number | null, voteCount: number | undefined, isMovi
 }
 
 const votes = (n: number) => (n >= 1000 ? `${Math.round(n / 1000).toLocaleString('tr-TR')} bin` : n.toLocaleString('tr-TR'))
+
+interface Fit {
+  content: number
+  quality: number
+  era: number
+  type: number
+  best?: number
+  worst?: number
+  taste: (g: number) => number
+}
+
+/** Everything about a title's fit that needs no network: genres, rating,
+ * era and movie/show balance. */
+function fitOf(item: MediaSummary, genreIds: number[], profile: TasteProfile): Fit {
+  const tasteMax = Math.max(1e-6, ...[...profile.genres.values()].map(Math.abs))
+  const taste = (g: number) => (profile.genres.get(g) ?? 0) / tasteMax
+  const mean = genreIds.length > 0 ? genreIds.reduce((sum, g) => sum + taste(g), 0) / genreIds.length : 0
+  const sorted = [...genreIds].sort((a, b) => taste(b) - taste(a))
+  const best = sorted[0]
+  const worst = sorted[sorted.length - 1]
+  const content = genreIds.length > 0 ? 0.55 * mean + 0.45 * Math.max(mean, taste(best)) : 0
+  const rating = bayes(item.voteAverage, item.voteCount, item.mediaType === 'movie')
+  const quality = Math.min(1, Math.max(0, (rating - 6) / 2.4))
+  const era = profile.yearMean === null || !item.year ? 0.5 : Math.exp(-((item.year - profile.yearMean) ** 2) / (2 * profile.yearSpread ** 2))
+  const type = item.mediaType === 'tv' ? profile.tvShare : 1 - profile.tvShare
+  return { content, quality, era, type, best, worst, taste }
+}
+
+function toPercent(collab: number, f: Fit): number {
+  const raw = 0.5 + 0.3 * Math.tanh(collab / 1.5) + 0.28 * f.content + 0.16 * (f.quality - 0.5) + 0.06 * (f.era - 0.5) + 0.04 * (f.type - 0.5)
+  return Math.round(Math.min(98, Math.max(20, raw * 100)))
+}
+
+/** The same "% match" from a summary alone (no recommendation links) -
+ * for lists, where fetching every detail would be too much. */
+export function quickMatch(item: MediaSummary, profile: TasteProfile): number | null {
+  if (profile.signals.length < 4) return null
+  return toPercent(0, fitOf(item, item.genreIds, profile))
+}
 
 /**
  * A Netflix-style "% match" for one title, from the same taste profile the
@@ -45,23 +84,10 @@ export function matchFor(detail: MediaDetail, profile: TasteProfile): Match | nu
   scan(detail.recommendations, 1)
   scan(detail.similar, 0.5)
 
-  const tasteMax = Math.max(1e-6, ...[...profile.genres.values()].map(Math.abs))
-  const taste = (g: number) => (profile.genres.get(g) ?? 0) / tasteMax
   const ids = detail.genreIds.length > 0 ? detail.genreIds : detail.genres.map((g) => g.id)
-  const mean = ids.length > 0 ? ids.reduce((sum, g) => sum + taste(g), 0) / ids.length : 0
-  const sorted = [...ids].sort((a, b) => taste(b) - taste(a))
-  const best = sorted[0]
-  const worst = sorted[sorted.length - 1]
-  const content = ids.length > 0 ? 0.55 * mean + 0.45 * Math.max(mean, taste(best)) : 0
-
-  const rating = bayes(detail.voteAverage, detail.voteCount, detail.mediaType === 'movie')
-  const quality = Math.min(1, Math.max(0, (rating - 6) / 2.4))
-  const era =
-    profile.yearMean === null || !detail.year ? 0.5 : Math.exp(-((detail.year - profile.yearMean) ** 2) / (2 * profile.yearSpread ** 2))
-  const type = detail.mediaType === 'tv' ? profile.tvShare : 1 - profile.tvShare
-
-  const raw = 0.5 + 0.3 * Math.tanh(collab / 1.5) + 0.28 * content + 0.16 * (quality - 0.5) + 0.06 * (era - 0.5) + 0.04 * (type - 0.5)
-  const percent = Math.round(Math.min(98, Math.max(20, raw * 100)))
+  const fit = fitOf(detail, ids, profile)
+  const { quality, era, best, worst, taste } = fit
+  const percent = toPercent(collab, fit)
 
   const reasons: Match['reasons'] = []
   if (likedLinks.length > 0) {

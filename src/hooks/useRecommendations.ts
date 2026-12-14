@@ -47,7 +47,7 @@ export function topGenres(profile: TasteProfile, count = 2): number[] {
  * watched re-ranks instantly; the network is only touched when the seeds
  * themselves change.
  */
-export function useRecommendations(profile: TasteProfile, pool: MediaSummary[], limit = 16): Recommendation[] {
+export function useRecommendations(profile: TasteProfile, pool: MediaSummary[], limit = 16, enabled = true): Recommendation[] {
   const seeds = useMemo(() => pickSeeds(profile), [profile])
   const disliked = useMemo(() => dislikedSeeds(profile), [profile])
   const seedKey = [...seeds, ...disliked].map((s) => `${s.summary.id}:${s.affinity.toFixed(1)}`).join(',')
@@ -55,7 +55,7 @@ export function useRecommendations(profile: TasteProfile, pool: MediaSummary[], 
 
   useEffect(() => {
     let cancelled = false
-    if (seeds.length === 0 && disliked.length === 0) {
+    if (!enabled || (seeds.length === 0 && disliked.length === 0)) {
       setCandidates([])
       return
     }
@@ -66,7 +66,7 @@ export function useRecommendations(profile: TasteProfile, pool: MediaSummary[], 
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seedKey is the seeds' identity by value
-  }, [seedKey])
+  }, [seedKey, enabled])
 
   return useMemo(() => rankRecommendations({ candidates, pool, profile, limit }), [candidates, pool, profile, limit])
 }
