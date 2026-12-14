@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Bookmark, Check, ChevronDown, ChevronUp, Clock, Dices, GripVertical, Pencil, Star, X } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, ChevronUp, Clock, Dices, GripVertical, Pencil, Sparkles, Star, X } from 'lucide-react'
 import { genreName } from '@/data/genres'
 import { formatWatchTime } from '@/utils/stats'
 import { cn } from '@/utils/cn'
@@ -7,6 +7,8 @@ import { openPicker } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useLibraryActions } from '@/hooks/useLibraryActions'
+import { useTasteProfile } from '@/hooks/useRecommendations'
+import { quickMatch } from '@/utils/match'
 import { Button, Card, EmptyState, Select, Textarea } from '@/components/ui'
 import { DetailLink } from '@/components/media/DetailLink'
 import type { LibraryEntry, WatchlistPriority } from '@/types/watch'
@@ -25,6 +27,7 @@ function WatchlistRow({
   isFirst,
   isLast,
   drag,
+  match,
 }: {
   entry: LibraryEntry
   summary: MediaSummary
@@ -33,6 +36,8 @@ function WatchlistRow({
   isLast: boolean
   /** Drag-to-reorder wiring; absent while the list is filtered or sorted. */
   drag?: { onDragStart: () => void; onDragEnter: () => void; onDragEnd: () => void; isDragging: boolean; isOver: boolean }
+  /** Personal "% match", when there's enough history. */
+  match?: number | null
 }) {
   const { markWatched, removeFromWatchlist } = useLibraryActions()
   const [editingNote, setEditingNote] = useState(false)
@@ -77,6 +82,11 @@ function WatchlistRow({
                 <span className="flex items-center gap-0.5">
                   · <Star className="h-3 w-3 text-accent" fill="currentColor" />
                   <span className="font-mono">{summary.voteAverage.toFixed(1)}</span>
+                </span>
+              )}
+              {match != null && (
+                <span className={cn('font-mono', match >= 80 ? 'text-success' : match >= 60 ? 'text-accent' : 'text-text-subtle')}>
+                  · %{match} uyum
                 </span>
               )}
             </p>
@@ -145,7 +155,19 @@ export function WatchlistPage() {
   const entries = useLibraryStore((s) => s.entries)
   const mediaCache = useMediaCacheStore((s) => s.items)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
-  const [sortByPriority, setSortByPriority] = useState(false)
+  const [sortMode, setSortMode] = useState<'manual' | 'priority' | 'forYou'>('manual')
+  const sortByPriority = sortMode === 'priority'
+  const profile = useTasteProfile()
+  const matches = useMemo(() => {
+    const out = new Map<string, number | null>()
+    for (const e of Object.values(entries)) {
+      if (e.status !== 'planned') continue
+      const summary = mediaCache[e.mediaId]
+      out.set(e.mediaId, summary ? quickMatch(summary, profile) : null)
+    }
+    return out
+  }, [entries, mediaCache, profile])
+  const hasMatches = [...matches.values()].some((m) => m !== null)
 
   const watchlistEntries = useMemo(
     () =>
@@ -153,13 +175,17 @@ export function WatchlistPage() {
         .filter((e) => e.status === 'planned')
         .filter((e) => typeFilter === 'all' || e.mediaType === typeFilter)
         .sort((a, b) => {
+          if (sortMode === 'forYou') {
+            const diff = (matches.get(b.mediaId) ?? 0) - (matches.get(a.mediaId) ?? 0)
+            if (diff !== 0) return diff
+          }
           if (sortByPriority) {
             const diff = PRIORITY_WEIGHT[a.watchlistPriority ?? 'medium'] - PRIORITY_WEIGHT[b.watchlistPriority ?? 'medium']
             if (diff !== 0) return diff
           }
           return (a.watchlistOrder ?? 0) - (b.watchlistOrder ?? 0)
         }),
-    [entries, typeFilter, sortByPriority],
+    [entries, typeFilter, sortByPriority, sortMode, matches],
   )
 
   const allWatchlist = Object.values(entries).filter((e) => e.status === 'planned')
@@ -175,7 +201,7 @@ export function WatchlistPage() {
     useLibraryStore.getState().reorderWatchlist(orderedIds)
   }
 
-  const canDrag = typeFilter === 'all' && !sortByPriority && watchlistEntries.length > 1
+  const canDrag = typeFilter === 'all' && sortMode === 'manual' && watchlistEntries.length > 1
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
   function finishDrag() {
@@ -224,15 +250,30 @@ export function WatchlistPage() {
             {t === 'all' ? 'Tümü' : t === 'movie' ? 'Filmler' : 'Diziler'}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={() => setSortByPriority((v) => !v)}
-          className={`ml-auto rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-            sortByPriority ? 'bg-accent text-accent-foreground' : 'bg-surface-2 text-text-muted hover:text-text'
-          }`}
-        >
-          Önceliğe göre sırala
-        </button>
+        <div className="ml-auto flex gap-2">
+          {hasMatches && (
+            <button
+              type="button"
+              aria-pressed={sortMode === 'forYou'}
+              onClick={() => setSortMode((m) => (m === 'forYou' ? 'manual' : 'forYou'))}
+              className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                sortMode === 'forYou' ? 'bg-accent text-accent-foreground' : 'bg-surface-2 text-text-muted hover:text-text'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Bana göre
+            </button>
+          )}
+          <button
+            type="button"
+            aria-pressed={sortByPriority}
+            onClick={() => setSortMode((m) => (m === 'priority' ? 'manual' : 'priority'))}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              sortByPriority ? 'bg-accent text-accent-foreground' : 'bg-surface-2 text-text-muted hover:text-text'
+            }`}
+          >
+            Önceliğe göre
+          </button>
+        </div>
       </div>
 
       {watchlistEntries.length === 0 ? (
@@ -250,6 +291,7 @@ export function WatchlistPage() {
                 isFirst={i === 0}
                 isLast={i === watchlistEntries.length - 1}
                 onMove={(dir) => moveItem(entry.mediaId, dir)}
+                match={matches.get(entry.mediaId)}
                 drag={
                   canDrag
                     ? {
