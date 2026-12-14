@@ -1,16 +1,20 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Cake, Eye, MapPin } from 'lucide-react'
+import { Cake, Eye, MapPin, Sparkles, Star } from 'lucide-react'
 import { queries, useQuery } from '@/services'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useSeenIds } from '@/hooks/useSeenFilter'
+import { useTasteProfile } from '@/hooks/useRecommendations'
+import { useRatingsStore } from '@/store/ratingsStore'
+import { quickMatch } from '@/utils/match'
+import { DetailLink } from '@/components/media/DetailLink'
 import { cn } from '@/utils/cn'
 import { Avatar, ErrorState, PosterCardSkeleton, Skeleton } from '@/components/ui'
 import { MediaCard } from '@/components/media/MediaCard'
 import type { PersonCredit } from '@/types/media'
 
 type Tab = 'all' | 'cast' | 'crew'
-type Sort = 'popular' | 'newest' | 'rating'
+type Sort = 'popular' | 'forYou' | 'newest' | 'rating'
 
 const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -41,6 +45,19 @@ export function PersonPage() {
   const [tab, setTab] = useState<Tab>('all')
   const [sort, setSort] = useState<Sort>('popular')
   const [bioOpen, setBioOpen] = useState(false)
+  const profile = useTasteProfile()
+  const ratings = useRatingsStore((s) => s.ratings)
+  const matchOf = useMemo(() => {
+    const cache = new Map<string, number>()
+    return (c: PersonCredit) => {
+      let m = cache.get(c.media.id)
+      if (m === undefined) {
+        m = quickMatch(c.media, profile) ?? 0
+        cache.set(c.media.id, m)
+      }
+      return m
+    }
+  }, [profile])
 
   const counts = useMemo(() => {
     const credits = person?.credits ?? []
@@ -54,10 +71,37 @@ export function PersonPage() {
       .filter((c) => c.media.posterPath || c.popularity > 5)
     if (sort === 'newest') return list.sort((a, b) => (b.media.year ?? 0) - (a.media.year ?? 0))
     if (sort === 'rating') return list.sort((a, b) => (b.media.voteAverage ?? 0) - (a.media.voteAverage ?? 0))
+    if (sort === 'forYou') return list.sort((a, b) => Number(seen.has(a.media.id)) - Number(seen.has(b.media.id)) || matchOf(b) - matchOf(a))
     return list.sort((a, b) => b.popularity - a.popularity)
-  }, [person, tab, sort])
+  }, [person, tab, sort, seen, matchOf])
 
   const seenCount = useMemo(() => mergeCredits(person?.credits ?? []).filter((c) => seen.has(c.media.id)).length, [person, seen])
+  // The best-fitting thing of theirs you haven't seen - released, rated by
+  // enough people, not already on a list.
+  const nextPick = useMemo(() => {
+    const options = mergeCredits(person?.credits ?? []).filter(
+      (c) =>
+        c.media.posterPath &&
+        !seen.has(c.media.id) &&
+        !entries[c.media.id] &&
+        (c.media.voteAverage ?? 0) >= 6.5 &&
+        (c.media.voteCount === undefined || c.media.voteCount >= 200) &&
+        c.media.year !== null &&
+        c.media.year <= new Date().getFullYear(),
+    )
+    let best: { credit: PersonCredit; match: number } | null = null
+    for (const c of options) {
+      const m = matchOf(c)
+      if (m > 0 && (!best || m > best.match)) best = { credit: c, match: m }
+    }
+    return best
+  }, [person, seen, entries, matchOf])
+  const myAverage = useMemo(() => {
+    const values = mergeCredits(person?.credits ?? [])
+      .map((c) => ratings[c.media.id]?.value)
+      .filter((v): v is number => v !== undefined)
+    return values.length >= 2 ? values.reduce((a, b) => a + b, 0) / values.length : null
+  }, [person, ratings])
   const planned = useMemo(() => mergeCredits(person?.credits ?? []).filter((c) => entries[c.media.id]?.status === 'planned').length, [person, entries])
 
   if (error) return <ErrorState onRetry={refetch} />
@@ -123,7 +167,36 @@ export function PersonPage() {
               {seenCount > 0 && `${seenCount} yapımını izledin`}
               {seenCount > 0 && planned > 0 && ' · '}
               {planned > 0 && `${planned} tanesi listende`}
+              {myAverage !== null && (
+                <>
+                  <span aria-hidden="true" className="opacity-50">·</span>
+                  <Star className="h-3 w-3" fill="currentColor" />
+                  <span>ortalama {myAverage.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} verdin</span>
+                </>
+              )}
             </p>
+          )}
+          {nextPick && (
+            <DetailLink
+              mediaId={nextPick.credit.media.id}
+              mediaType={nextPick.credit.media.mediaType}
+              className="group flex w-fit max-w-full items-center gap-3 rounded-lg border border-border/70 bg-surface/60 p-2 pr-4 transition-colors hover:border-accent/40"
+            >
+              <img
+                src={nextPick.credit.media.posterPath!.replace('/t/p/w500/', '/t/p/w185/')}
+                alt=""
+                className="h-14 w-10 shrink-0 rounded-sm object-cover"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1 text-[11px] font-medium text-accent">
+                  <Sparkles className="h-3 w-3" /> {seenCount > 0 ? 'Sıradaki önerim' : 'Buradan başla'}
+                </span>
+                <span className="block truncate text-sm font-semibold text-text group-hover:text-accent">{nextPick.credit.media.title}</span>
+                <span className="block text-xs text-text-subtle">
+                  {nextPick.credit.media.year} · <span className="font-mono">%{nextPick.match}</span> uyum
+                </span>
+              </span>
+            </DetailLink>
           )}
           {bio && (
             <div className="max-w-3xl">
@@ -167,6 +240,7 @@ export function PersonPage() {
             {(
               [
                 ['popular', 'Popüler'],
+                ['forYou', 'Bana göre'],
                 ['newest', 'En yeni'],
                 ['rating', 'Puan'],
               ] as const
