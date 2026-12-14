@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, CalendarDays, Clapperboard, Compass, Dices, Film, Flame, Layers, Sparkles } from 'lucide-react'
+import { CalendarDays, Compass, Dices, Film, Flame, Layers } from 'lucide-react'
 import { activeDays, computeStreaks } from '@/utils/streaks'
 import { openPicker } from '@/store/pickerStore'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -12,14 +12,13 @@ import { getNextEpisode, getSeasonCompletion } from '@/utils/progress'
 import { toSummary } from '@/utils/media'
 import { inferFavoriteGenres, recommendMedia } from '@/utils/recommend'
 import { useDismissedIds, useSeenFilter, useSeenIds } from '@/hooks/useSeenFilter'
-import { computeQuickStats, formatWatchTime } from '@/utils/stats'
+import { computeQuickStats, type QuickStats } from '@/utils/stats'
 import { getLastActivityMap } from '@/utils/activity'
 import { genreName } from '@/data/genres'
 import { ROUTES } from '@/utils/routes'
 import { Badge, Button, ErrorState, RailSkeleton } from '@/components/ui'
 import { MediaRail } from '@/components/media/MediaRail'
 import { ContinueWatchingCard } from '@/components/media/ContinueWatchingCard'
-import { StatCard } from '@/components/stats/StatCard'
 import { GoalCard } from '@/components/stats/GoalCard'
 import { Spotlight } from '@/components/media/Spotlight'
 import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
@@ -226,6 +225,7 @@ export function HomePage() {
           <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
             {profile.avatarEmoji} {profile.displayName}
           </h1>
+          <QuickStatsLine stats={stats} />
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
@@ -254,15 +254,7 @@ export function HomePage() {
         </section>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="Film" value={stats.moviesWatched} icon={Clapperboard} />
-          <StatCard label="Bölüm" value={stats.episodesWatched} icon={Film} />
-          <StatCard label="İzleme süresi" value={formatWatchTime(stats.totalWatchMinutes)} icon={BarChart3} />
-          <StatCard label="Ort. puan" value={stats.averageRating ? stats.averageRating.toFixed(1) : '—'} icon={Sparkles} />
-        </div>
-        <GoalCard />
-      </div>
+      <GoalCard />
 
       <MediaRail
         title="Son İzlenenler"
@@ -314,6 +306,32 @@ export function HomePage() {
         <MediaRail title="Bu Hafta Popüler" seeAllPath={ROUTES.discover} items={trending} emptyState={<EmptyRail text="Şu an popüler içerik yok." />} />
       )}
     </div>
+  )
+}
+
+/** The library's totals as one quiet line under the greeting - there when
+ * you look for it, out of the way when you don't. */
+function QuickStatsLine({ stats }: { stats: QuickStats }) {
+  const parts = [
+    `${stats.moviesWatched.toLocaleString('tr-TR')} film`,
+    `${stats.episodesWatched.toLocaleString('tr-TR')} bölüm`,
+    `${Math.round(stats.totalWatchMinutes / 60).toLocaleString('tr-TR')} saat`,
+    stats.averageRating ? `ort. ${stats.averageRating.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}` : null,
+  ].filter((p): p is string => Boolean(p))
+  if (stats.moviesWatched + stats.episodesWatched === 0) return null
+  return (
+    <Link
+      to={ROUTES.statistics}
+      title="İstatistiklere git"
+      className="mt-0.5 w-fit text-xs text-text-subtle/80 transition-colors hover:text-text-muted"
+    >
+      {parts.map((p, i) => (
+        <span key={p}>
+          {i > 0 && <span className="mx-1.5 opacity-50">·</span>}
+          {p}
+        </span>
+      ))}
+    </Link>
   )
 }
 
