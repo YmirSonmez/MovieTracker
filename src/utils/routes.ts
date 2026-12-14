@@ -10,6 +10,7 @@ export const ROUTES = {
   calendar: '/calendar',
   swipe: '/tara',
   wall: '/duvar',
+  rate: '/puanla',
   lists: '/lists',
   listDetail: (id: string) => `/lists/${id}`,
   search: '/search',

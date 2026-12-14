@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Dna } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Dna } from 'lucide-react'
+import { useLibraryStore } from '@/store/libraryStore'
+import { useRatingsStore } from '@/store/ratingsStore'
+import { useMediaCacheStore } from '@/store/mediaCacheStore'
+import { readRateSkipped, unratedTitles } from '@/utils/unrated'
+import { ROUTES } from '@/utils/routes'
 import { useTasteProfile } from '@/hooks/useRecommendations'
 import { genreName } from '@/data/genres'
 import { Card } from '@/components/ui'
@@ -38,6 +44,15 @@ function personaLine(profile: TasteProfile, top: number[]): string {
 export function TasteDNA() {
   const profile = useTasteProfile()
   const [hover, setHover] = useState<number | null>(null)
+  const entries = useLibraryStore((s) => s.entries)
+  const watchRecords = useLibraryStore((s) => s.watchRecords)
+  const episodeProgress = useLibraryStore((s) => s.episodeProgress)
+  const ratings = useRatingsStore((s) => s.ratings)
+  const cache = useMediaCacheStore((s) => s.items)
+  const unrated = useMemo(
+    () => unratedTitles(entries, watchRecords, episodeProgress, ratings, cache, readRateSkipped()).length,
+    [entries, watchRecords, episodeProgress, ratings, cache],
+  )
 
   const genres = useMemo(() => {
     const entries = [...profile.genres.entries()].filter(([, w]) => Math.abs(w) > 1e-3)
@@ -69,7 +84,15 @@ export function TasteDNA() {
           </h2>
           <p className="mt-1 max-w-xl text-lg font-bold leading-snug tracking-tight text-text text-balance">{personaLine(profile, topIds)}</p>
         </div>
-        <p className="text-[11px] text-text-subtle">Tüm zamanlar · puanların ve izlediklerinden</p>
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <p className="text-[11px] text-text-subtle">Tüm zamanlar · puanların ve izlediklerinden</p>
+          {unrated > 0 && (
+            <Link to={ROUTES.rate} className="group flex items-center gap-1 text-xs font-medium text-accent hover:underline">
+              {unrated} izlediğin yapım puansız · Hızlı Puanla
+              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">

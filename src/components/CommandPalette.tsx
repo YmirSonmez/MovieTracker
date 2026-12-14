@@ -29,6 +29,7 @@ const ACTIONS: Action[] = [
   { id: 'watchlist', label: 'İzleme Listesi', icon: Bookmark, hint: 'W', run: (nav) => nav(ROUTES.watchlist) },
   { id: 'calendar', label: 'Takvim', icon: Calendar, hint: 'T', run: (nav) => nav(ROUTES.calendar) },
   { id: 'stats', label: 'İstatistikler', icon: BarChart3, hint: 'S', run: (nav) => nav(ROUTES.statistics) },
+  { id: 'rate', label: 'Hızlı Puanla - izleyip puanlamadıkların', icon: Star, run: (nav) => nav(ROUTES.rate) },
   { id: 'wall', label: 'Kapak Duvarı - izlediklerin tek bakışta', icon: LayoutGrid, run: (nav) => nav(ROUTES.wall) },
   {
     id: 'wrapped',

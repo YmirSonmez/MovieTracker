@@ -29,6 +29,7 @@ const PersonPage = lazyPage(() => import('@/pages/PersonPage').then((m) => m.Per
 const CalendarPage = lazyPage(() => import('@/pages/CalendarPage').then((m) => m.CalendarPage))
 const WrappedPage = lazyPage(() => import('@/pages/WrappedPage').then((m) => m.WrappedPage), { preload: false })
 const PosterWallPage = lazyPage(() => import('@/pages/PosterWallPage').then((m) => m.PosterWallPage))
+const RateSessionPage = lazyPage(() => import('@/pages/RateSessionPage').then((m) => m.RateSessionPage))
 const SwipePage = lazyPage(() => import('@/pages/SwipePage').then((m) => m.SwipePage))
 const NotFoundPage = lazyPage(() => import('@/pages/NotFoundPage').then((m) => m.NotFoundPage))
 
@@ -59,6 +60,7 @@ export default function App() {
           <Route path={ROUTE_PATTERNS.person} element={withSuspense(<PersonPage />)} />
           <Route path={ROUTES.swipe} element={withSuspense(<SwipePage />)} />
           <Route path={ROUTES.wall} element={withSuspense(<PosterWallPage />)} />
+          <Route path={ROUTES.rate} element={withSuspense(<RateSessionPage />)} />
           <Route path={ROUTES.calendar} element={withSuspense(<CalendarPage />)} />
           <Route path={ROUTES.statistics} element={withSuspense(<StatisticsPage />)} />
           <Route path={ROUTES.lists} element={withSuspense(<ListsPage />)} />
