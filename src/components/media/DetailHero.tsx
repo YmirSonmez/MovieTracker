@@ -13,6 +13,8 @@ interface DetailHeroProps {
   voteAverage: number | null
   actions: ReactNode
   statusBadge?: ReactNode
+  /** Personal "% match", shown beside the rating. */
+  match?: ReactNode
 }
 
 /**
@@ -30,6 +32,7 @@ export function DetailHero({
   voteAverage,
   actions,
   statusBadge,
+  match,
 }: DetailHeroProps) {
   const color = usePageAmbient(backdropPath ?? posterPath)
   const tilt = useTilt(9)
@@ -81,6 +84,7 @@ export function DetailHero({
                   {voteAverage.toFixed(1)}
                 </span>
               )}
+              {match}
             </div>
             <h1 className="text-3xl font-extrabold leading-[1.05] tracking-tight text-text text-balance [text-shadow:0_2px_30px_rgb(0_0_0/0.45)] sm:text-5xl">
               {title}

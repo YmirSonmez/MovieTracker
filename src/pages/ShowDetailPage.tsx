@@ -16,6 +16,7 @@ import { episodeProgressId } from '@/utils/id'
 import { cn } from '@/utils/cn'
 import type { Episode } from '@/types/media'
 import { DetailHero } from '@/components/media/DetailHero'
+import { MatchBadge } from '@/components/media/MatchBadge'
 import { DetailSkeleton } from '@/components/media/DetailSkeleton'
 import { CastRail } from '@/components/media/CastRail'
 import { MediaRail } from '@/components/media/MediaRail'
@@ -153,6 +154,7 @@ function ShowDetail({ mediaId }: { mediaId: string }) {
         metaLine={metaLine}
         genres={detail.genres.map((g) => g.name)}
         voteAverage={detail.voteAverage}
+        match={<MatchBadge detail={detail} />}
         actions={
           <>
             {nextAired ? (
