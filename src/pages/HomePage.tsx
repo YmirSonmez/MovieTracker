@@ -8,7 +8,7 @@ import { useRatingsStore } from '@/store/ratingsStore'
 import { useMediaCacheStore } from '@/store/mediaCacheStore'
 import { useProfileStore } from '@/store/profileStore'
 import { fetchQuery, queries, useQuery } from '@/services'
-import { getNextEpisode, getSeasonCompletion } from '@/utils/progress'
+import { finishForecast, forecastLabel, getNextEpisode, getSeasonCompletion } from '@/utils/progress'
 import { toSummary } from '@/utils/media'
 import { topGenres, useRecommendations, useTasteProfile } from '@/hooks/useRecommendations'
 import { useSeenFilter } from '@/hooks/useSeenFilter'
@@ -29,6 +29,7 @@ interface ContinueItem {
   nextEpisode: Episode
   percent: number
   lastWatchedAt?: string
+  forecast?: { short: string; full: string } | null
 }
 
 function useContinueWatching(): ContinueItem[] | null {
@@ -76,7 +77,13 @@ function useContinueWatching(): ContinueItem[] | null {
       if (!next) continue
       const season = detail.seasons.find((s) => s.seasonNumber === next.seasonNumber)
       const completion = season ? getSeasonCompletion(season, episodeProgress) : { percent: 0 }
-      results.push({ summary: toSummary(detail), nextEpisode: next, percent: completion.percent, lastWatchedAt: lastActivity.get(detail.id) })
+      results.push({
+        summary: toSummary(detail),
+        nextEpisode: next,
+        percent: completion.percent,
+        lastWatchedAt: lastActivity.get(detail.id),
+        forecast: forecastLabel(finishForecast(detail.seasons, episodeProgress, detail.id)),
+      })
     }
     // The show you were just watching comes first.
     return results.sort((a, b) => (b.lastWatchedAt ?? '').localeCompare(a.lastWatchedAt ?? ''))
@@ -236,7 +243,7 @@ export function HomePage() {
           <h2 className="text-lg font-bold tracking-tight text-text sm:text-xl">Devam Et</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {continueWatching.map((item) => (
-              <ContinueWatchingCard key={item.summary.id} summary={item.summary} nextEpisode={item.nextEpisode} percent={item.percent} lastWatchedAt={item.lastWatchedAt} />
+              <ContinueWatchingCard key={item.summary.id} summary={item.summary} nextEpisode={item.nextEpisode} percent={item.percent} lastWatchedAt={item.lastWatchedAt} forecast={item.forecast} />
             ))}
           </div>
         </section>

@@ -8,6 +8,8 @@ interface ContinueWatchingCardProps {
   nextEpisode: Episode
   percent: number
   lastWatchedAt?: string
+  /** "14 bölüm · ~2 haftada biter", with a fuller sentence for the tooltip. */
+  forecast?: { short: string; full: string } | null
 }
 
 function idleLabel(iso?: string): string | null {
@@ -19,7 +21,7 @@ function idleLabel(iso?: string): string | null {
   return '1 yılı aşkın ara'
 }
 
-export function ContinueWatchingCard({ summary, nextEpisode, percent, lastWatchedAt }: ContinueWatchingCardProps) {
+export function ContinueWatchingCard({ summary, nextEpisode, percent, lastWatchedAt, forecast }: ContinueWatchingCardProps) {
   const idle = idleLabel(lastWatchedAt)
   const continueSearch = `?continue=s${nextEpisode.seasonNumber}e${nextEpisode.episodeNumber}`
 
@@ -50,7 +52,15 @@ export function ContinueWatchingCard({ summary, nextEpisode, percent, lastWatche
             S{nextEpisode.seasonNumber} E{String(nextEpisode.episodeNumber).padStart(2, '0')}
           </p>
           <p className="truncate text-sm text-text-muted">{nextEpisode.name}</p>
-          {idle && <p className="mt-0.5 truncate text-[11px] font-medium text-warning">{idle}</p>}
+          {idle ? (
+            <p className="mt-0.5 truncate text-[11px] font-medium text-warning">{idle}</p>
+          ) : (
+            forecast && (
+              <p title={forecast.full} className="mt-0.5 truncate text-[11px] text-text-subtle">
+                {forecast.short}
+              </p>
+            )
+          )}
         </div>
         <div className="mt-2 flex items-center gap-3">
           <ProgressBar percent={percent} className="flex-1" label={`${summary.title} ilerlemesi`} />
