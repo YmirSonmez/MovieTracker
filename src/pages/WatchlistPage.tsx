@@ -1,3 +1,4 @@
+import { DoubleFeature } from './DoubleFeature'
 import { useMemo, useState } from 'react'
 import { Bookmark, Check, ChevronDown, ChevronUp, Clock, Dices, GripVertical, Pencil, Sparkles, Star, X } from 'lucide-react'
 import { genreName } from '@/data/genres'
@@ -236,6 +237,8 @@ export function WatchlistPage() {
           </Button>
         )}
       </div>
+
+      <DoubleFeature movies={watchlistEntries.map(e => mediaCache[e.mediaId])} />
 
       <div className="flex flex-wrap items-center gap-2">
         {(['all', 'movie', 'tv'] as TypeFilter[]).map((t) => (
