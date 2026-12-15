@@ -39,7 +39,7 @@ export async function verifyTMDBApiKey(key: string): Promise<boolean> {
   }
 }
 
-export async function tmdbFetch<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+export async function tmdbFetch<T>(path: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal): Promise<T> {
   const apiKey = getTMDBApiKey()
   if (!apiKey) {
     throw new TMDBError('unauthorized', 'TMDB API key is not configured.')
@@ -54,7 +54,7 @@ export async function tmdbFetch<T>(path: string, params: Record<string, string |
 
   let response: Response
   try {
-    response = await fetch(url.toString())
+    response = await fetch(url.toString(), { signal })
   } catch {
     throw new TMDBError('network', 'Ağ bağlantısı kurulamadı.')
   }

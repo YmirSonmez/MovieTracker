@@ -168,7 +168,7 @@ export function mapPersonDetail(raw: TMDBPersonDetail): PersonDetail {
 
 const PROVIDER_REGION = 'TR'
 
-function mapProviders(list: TMDBProvider[] | undefined): WatchProvider[] {
+export function mapProviders(list: TMDBProvider[] | undefined): WatchProvider[] {
   return [...(list ?? [])]
     .sort((a, b) => (a.display_priority ?? 99) - (b.display_priority ?? 99))
     .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: tmdbImageUrl(p.logo_path, 'w92') }))

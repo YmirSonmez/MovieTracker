@@ -1,3 +1,7 @@
+import { useNavigate } from 'react-router-dom'
+import { ROUTES } from '@/utils/routes'
+import { usePlatforms } from '@/components/discover/Platforms'
+import { useAvailability } from '@/hooks/useAvailability'
 import { DoubleFeature } from './DoubleFeature'
 import { useMemo, useState } from 'react'
 import { Bookmark, Check, ChevronDown, ChevronUp, Clock, Dices, GripVertical, Pencil, Sparkles, Star, X } from 'lucide-react'
@@ -28,6 +32,7 @@ function WatchlistRow({
   isFirst,
   isLast,
   drag,
+  platforms,
   match,
 }: {
   entry: LibraryEntry
@@ -38,6 +43,7 @@ function WatchlistRow({
   /** Drag-to-reorder wiring; absent while the list is filtered or sorted. */
   drag?: { onDragStart: () => void; onDragEnter: () => void; onDragEnd: () => void; isDragging: boolean; isOver: boolean }
   /** Personal "% match", when there's enough history. */
+  platforms?: string
   match?: number | null
 }) {
   const { markWatched, removeFromWatchlist } = useLibraryActions()
@@ -91,6 +97,7 @@ function WatchlistRow({
                 </span>
               )}
             </p>
+            {platforms && <p className="mt-1 text-sm font-semibold text-accent">{platforms}</p>}
             {summary.genreIds.length > 0 && (
               <p className="mt-0.5 truncate text-xs text-text-muted">{summary.genreIds.slice(0, 3).map(genreName).join(' · ')}</p>
             )}
@@ -170,7 +177,7 @@ export function WatchlistPage() {
   }, [entries, mediaCache, profile])
   const hasMatches = [...matches.values()].some((m) => m !== null)
 
-  const watchlistEntries = useMemo(
+  const candidates = useMemo(
     () =>
       Object.values(entries)
         .filter((e) => e.status === 'planned')
@@ -189,6 +196,12 @@ export function WatchlistPage() {
     [entries, typeFilter, sortByPriority, sortMode, matches],
   )
 
+  const navigate = useNavigate()
+  const { controls, ids } = usePlatforms()
+  const { results, remaining, failed, retry } = useAvailability(candidates.map(e => e.mediaId), Boolean(ids))
+  const providers = (id: string) => results[id]?.filter(p => ids?.includes(p.id)).map(p => p.name).join(' · ')
+  const watchlistEntries = ids ? candidates.filter(e => providers(e.mediaId)) : candidates
+
   const allWatchlist = Object.values(entries).filter((e) => e.status === 'planned')
   const movieCount = allWatchlist.filter((e) => e.mediaType === 'movie').length
   const showCount = allWatchlist.filter((e) => e.mediaType === 'tv').length
@@ -202,7 +215,7 @@ export function WatchlistPage() {
     useLibraryStore.getState().reorderWatchlist(orderedIds)
   }
 
-  const canDrag = typeFilter === 'all' && sortMode === 'manual' && watchlistEntries.length > 1
+  const canDrag = !ids && typeFilter === 'all' && sortMode === 'manual' && watchlistEntries.length > 1
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
   function finishDrag() {
@@ -231,13 +244,29 @@ export function WatchlistPage() {
             )}
           </p>
         </div>
-        {movieCount + showCount > 1 && (
+        {ids ? (
+          <Button disabled={!watchlistEntries.length} onClick={() => {
+            const pick = watchlistEntries[Math.floor(Math.random() * watchlistEntries.length)]
+            navigate(pick.mediaType === 'movie' ? ROUTES.movieDetail(pick.mediaId) : ROUTES.showDetail(pick.mediaId))
+          }}>
+            <Dices className="size-4" /> Eşleşmelerden seç
+          </Button>
+        ) : movieCount + showCount > 1 && (
           <Button onClick={openPicker}>
             <Dices className="h-4 w-4" /> Ne izlesem?
           </Button>
         )}
       </div>
 
+      {controls}
+      {ids && (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <strong className="text-accent">{watchlistEntries.length} eşleşme</strong>
+          {remaining > 0 && <span>Kontrol ediliyor · {candidates.length - remaining}/{candidates.length}</span>}
+          {failed > 0 && <span>{failed} yapım kontrol edilemedi.</span>}
+          {failed > 0 && !remaining && <Button size="sm" variant="outline" onClick={retry}>Tekrar dene</Button>}
+        </div>
+      )}
       <DoubleFeature movies={watchlistEntries.map(e => mediaCache[e.mediaId])} />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -279,7 +308,10 @@ export function WatchlistPage() {
         </div>
       </div>
 
-      {watchlistEntries.length === 0 ? (
+      {ids && !watchlistEntries.length ? (
+        remaining ? null : <EmptyState icon={Bookmark} title="Eşleşme bulunamadı"
+          description="Diğer yapımları görmek için Platformlarım filtresini kapatabilirsin." />
+      ) : watchlistEntries.length === 0 ? (
         <EmptyState icon={Bookmark} title="Bekleyen bir şey yok" description="İzleme listen boş. Keşfet'ten bir şeyler ekle." />
       ) : (
         <div className="flex flex-col gap-3">
@@ -291,8 +323,9 @@ export function WatchlistPage() {
                 key={entry.id}
                 entry={entry}
                 summary={summary}
-                isFirst={i === 0}
-                isLast={i === watchlistEntries.length - 1}
+                platforms={ids ? providers(entry.mediaId) : undefined}
+                isFirst={!canDrag || i === 0}
+                isLast={!canDrag || i === watchlistEntries.length - 1}
                 onMove={(dir) => moveItem(entry.mediaId, dir)}
                 match={matches.get(entry.mediaId)}
                 drag={

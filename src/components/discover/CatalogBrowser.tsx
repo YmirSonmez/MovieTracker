@@ -1,3 +1,4 @@
+import { usePlatforms } from './Platforms'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { queries, useQuery, type QueryDef } from '@/services'
@@ -121,11 +122,12 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = readFilters(searchParams, lockedType)
   const baseFilters: FilterState = { ...DEFAULT_FILTERS, type: lockedType ?? 'all' }
-  const isFiltering = JSON.stringify(filters) !== JSON.stringify(baseFilters)
+  const { controls, ids } = usePlatforms()
+  const isFiltering = Boolean(ids) || JSON.stringify(filters) !== JSON.stringify(baseFilters)
 
   // The default (unfiltered) view shows the first page of each fixed TMDB
   // list; genre/year/rating filters need a real, paginated search instead.
-  const params = toDiscoverParams(filters)
+  const params = { ...toDiscoverParams(filters), providerIds: ids }
   const filterSeen = useSeenFilter()
   const filtered = usePagedList(
     isFiltering ? `discover:${filters.type}:${JSON.stringify(params)}` : null,
@@ -140,7 +142,12 @@ export function CatalogBrowser({ title, lockedType }: CatalogBrowserProps) {
           <h1 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">{title}</h1>
           <HideSeenToggle hiddenCount={isFiltering ? filtered.hiddenCount : undefined} className="shrink-0" />
         </div>
-        <DiscoverFilters value={filters} onChange={(next) => setSearchParams(writeFilters(next, lockedType), { replace: true })} />
+        {controls}
+        <DiscoverFilters value={filters} onChange={(next) => {
+          const search = writeFilters(next, lockedType)
+          if (ids && next !== DEFAULT_FILTERS) search.set('mine', '1')
+          setSearchParams(search, { replace: true })
+        }} />
       </div>
 
       {isFiltering ? (

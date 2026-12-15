@@ -12,6 +12,7 @@ export interface Genre {
  * filters) - shared by the api and services layers so neither has to depend
  * on the other's types module. */
 export interface DiscoverParams {
+  providerIds?: number[]
   genreId?: number
   year?: number
   minRating?: number

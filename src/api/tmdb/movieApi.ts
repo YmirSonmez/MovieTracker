@@ -47,6 +47,9 @@ export async function fetchDiscoverMovies(params: DiscoverParams, page = 1): Pro
     page,
     sort_by: MOVIE_SORT_BY[params.sort],
     with_genres: params.genreId,
+    watch_region: params.providerIds?.length ? "TR" : undefined,
+    with_watch_providers: params.providerIds?.join("|"),
+    with_watch_monetization_types: params.providerIds?.length ? "flatrate" : undefined,
     primary_release_year: params.year,
     'vote_average.gte': params.minRating,
     // A 9.5 from a dozen votes isn't a recommendation.
